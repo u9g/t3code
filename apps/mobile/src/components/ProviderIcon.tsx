@@ -9,7 +9,7 @@ import {
 import { useId, useState } from "react";
 
 export { providerInstanceNameLabel } from "@t3tools/client-runtime/state/thread-provider-instance";
-import { resolveOfficialAcpRegistryIconUrl } from "@t3tools/contracts";
+import { isClaudeCodeDriver, resolveOfficialAcpRegistryIconUrl } from "@t3tools/contracts";
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
 import { AppText as Text } from "./ui/AppText";
 import { cn } from "../lib/cn";
@@ -95,7 +95,7 @@ export function ProviderIcon(props: ProviderIconProps) {
     return <AcpRegistryProviderIcon color={mono} iconUrl={props.iconUrl} size={size} />;
   }
 
-  if (props.provider === "claudeAgent") {
+  if (isClaudeCodeDriver(props.provider)) {
     return (
       <Svg width={size} height={size} viewBox="0 0 256 257" fill="none">
         <Path

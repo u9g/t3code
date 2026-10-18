@@ -1,4 +1,5 @@
 import {
+  isClaudeCodeDriver,
   type ModelCapabilities,
   ProviderDriverKind,
   type ProviderOptionDescriptor,
@@ -47,6 +48,23 @@ const EFFORT_CHOICES = [
   { id: "xhigh", label: msg({ context: "reasoning level" })`Extra High` },
 ] as const;
 
+const CLAUDE_DESCRIPTOR_PRESETS: ReadonlyArray<DescriptorPreset<Msg>> = [
+  {
+    id: "effort",
+    label: msg({ context: "model option name" })`Reasoning`,
+    type: "select",
+    choices: [
+      { id: "low", label: msg({ context: "reasoning level" })`Low` },
+      { id: "medium", label: msg({ context: "reasoning level" })`Medium` },
+      { id: "high", label: msg({ context: "reasoning level" })`High`, isDefault: true },
+      { id: "xhigh", label: msg({ context: "reasoning level" })`Extra High` },
+      { id: "max", label: msg({ context: "reasoning level" })`Max` },
+    ],
+  },
+  { id: "fastMode", label: msg({ context: "model option name" })`Fast Mode`, type: "boolean" },
+  { id: "thinking", label: msg({ context: "model option name" })`Thinking`, type: "boolean" },
+];
+
 export const DESCRIPTOR_PRESETS_BY_KIND: Partial<
   Record<ProviderDriverKind, ReadonlyArray<DescriptorPreset<string | Msg>>>
 > = {
@@ -67,22 +85,8 @@ export const DESCRIPTOR_PRESETS_BY_KIND: Partial<
       ],
     },
   ],
-  [ProviderDriverKind.make("claudeAgent")]: [
-    {
-      id: "effort",
-      label: msg({ context: "model option name" })`Reasoning`,
-      type: "select",
-      choices: [
-        { id: "low", label: msg({ context: "reasoning level" })`Low` },
-        { id: "medium", label: msg({ context: "reasoning level" })`Medium` },
-        { id: "high", label: msg({ context: "reasoning level" })`High`, isDefault: true },
-        { id: "xhigh", label: msg({ context: "reasoning level" })`Extra High` },
-        { id: "max", label: msg({ context: "reasoning level" })`Max` },
-      ],
-    },
-    { id: "fastMode", label: msg({ context: "model option name" })`Fast Mode`, type: "boolean" },
-    { id: "thinking", label: msg({ context: "model option name" })`Thinking`, type: "boolean" },
-  ],
+  [ProviderDriverKind.make("claudeAgent")]: CLAUDE_DESCRIPTOR_PRESETS,
+  [ProviderDriverKind.make("claudeCloud")]: CLAUDE_DESCRIPTOR_PRESETS,
   [ProviderDriverKind.make("cursor")]: [
     {
       id: "reasoning",
@@ -221,7 +225,7 @@ export function descriptorsFromCapabilities(
   driverKind: ProviderDriverKind | null,
 ): EditorDescriptor[] {
   return (capabilities?.optionDescriptors ?? [])
-    .filter((descriptor) => driverKind !== "claudeAgent" || descriptor.id !== "contextWindow")
+    .filter((descriptor) => !isClaudeCodeDriver(driverKind) || descriptor.id !== "contextWindow")
     .map(descriptorToEditor);
 }
 

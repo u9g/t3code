@@ -1,5 +1,6 @@
 import {
   AntigravitySettings,
+  ClaudeCloudSettings,
   ClaudeSettings,
   CloudSpeechCredentials,
   CodexSettings,
@@ -34,6 +35,7 @@ export const SECRET_REDACTED = "\u2022\u2022\u2022\u2022\u2022\u2022";
 const providerSecretFields = new Map([
   ["codex", secretSettingsFields(CodexSettings)],
   ["claudeAgent", secretSettingsFields(ClaudeSettings)],
+  ["claudeCloud", secretSettingsFields(ClaudeCloudSettings)],
   ["antigravity", secretSettingsFields(AntigravitySettings)],
   ...[cursorClient, kiroClient, museClient, openCodeClient, piClient, acpRegistryClient].map(
     (definition) =>

@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 // A thread's own MCP servers, as `t3 thread start --mcp-config` gives them, on local
-// Claude. Kept apart from ClaudeAdapter.test.ts.
+// Claude and on Claude Cloud. Kept apart from ClaudeAdapter.test.ts like the remote tests.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   EnvironmentId,
@@ -17,7 +17,7 @@ import type {
   OrchestrationV2AppThread,
   OrchestrationV2ProviderThread,
 } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { ClaudeSettings } from "@t3tools/contracts/settings";
 import { assert, describe, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -41,7 +41,7 @@ const MODEL_SELECTION = {
   model: "claude-sonnet-4-6",
 } satisfies ModelSelection;
 const runtimePolicy = (runtimeMode: "full-access" | "approval-required") =>
-  ProviderAdapter.ProviderAdapterRuntimePolicy.make({
+  ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
     runtimeMode,
     interactionMode: "default",
     cwd: "/workspace",
@@ -148,6 +148,19 @@ describe("claudeMcpQueryOverrides with thread MCP servers", () => {
     assert.notEqual(key(GEM), key(rotated));
     assert.equal(key(GEM), key({ gem: { ...GEM.gem } }));
   });
+
+  it("matches pre-approved MCP tools by exact name or server wildcard", () => {
+    const allowed = ["Read", "mcp__gem__*", "mcp__t3-code__t3_thread_list"];
+    assert.isTrue(ClaudeAdapter.claudeMcpToolPreApproved("mcp__gem__propose", allowed));
+    assert.isTrue(
+      ClaudeAdapter.claudeMcpToolPreApproved("mcp__t3-code__t3_thread_list", allowed),
+    );
+    assert.isFalse(
+      ClaudeAdapter.claudeMcpToolPreApproved("mcp__t3-code__t3_thread_send", allowed),
+    );
+    assert.isFalse(ClaudeAdapter.claudeMcpToolPreApproved("mcp__gemini__ask", allowed));
+    assert.isFalse(ClaudeAdapter.claudeMcpToolPreApproved("Read", allowed));
+  });
 });
 
 function turnInput(input: {
@@ -155,7 +168,7 @@ function turnInput(input: {
   readonly providerThread: OrchestrationV2ProviderThread;
   readonly now: DateTime.Utc;
   readonly runtimeMode: "full-access" | "approval-required";
-}): ProviderAdapter.ProviderAdapterTurnInput {
+}): ProviderAdapter.ProviderAdapterV2TurnInput {
   const attemptId = RunAttemptId.make(`attempt-${input.threadId}`);
   const appThread: OrchestrationV2AppThread = {
     createdBy: "user",
@@ -202,7 +215,7 @@ function turnInput(input: {
   };
 }
 
-describe.each(["local"] as const)("ClaudeAdapter %s thread MCP servers", (transport) => {
+describe.each(["local", "remote"] as const)("ClaudeAdapter %s thread MCP servers", (transport) => {
   /** Starts one turn of a thread with servers and returns the options its query opened with. */
   const openedQueryOptions = (runtimeMode: "full-access" | "approval-required") =>
     Effect.gen(function* () {
@@ -217,8 +230,12 @@ describe.each(["local"] as const)("ClaudeAdapter %s thread MCP servers", (transp
         path: yield* Path.Path,
         random: yield* SecureRandom.SecureRandom,
         idAllocator: yield* IdAllocator.IdAllocatorV2,
+        ...(transport === "remote"
+          ? { driverKind: ProviderDriverKind.make("claudeCloud"), transport: "remote" as const }
+          : {}),
         queryRunner: {
           allocateSessionId: Effect.succeed("native-thread-mcp"),
+          allocateSessionIdFor: () => Effect.succeed("cse_thread_mcp"),
           open: (input) =>
             Effect.sync(() => {
               opened.push(input);
@@ -276,8 +293,7 @@ describe.each(["local"] as const)("ClaudeAdapter %s thread MCP servers", (transp
           NodeCrypto.layer,
           NodeCrypto.layerSecureRandom,
         ),
-      ),
-    );
+      );
 
   it.effect("opens the query with the thread's servers pre-approved beside t3-code", () =>
     Effect.scoped(
@@ -288,4 +304,28 @@ describe.each(["local"] as const)("ClaudeAdapter %s thread MCP servers", (transp
       }),
     ),
   );
+
+  if (transport === "remote") {
+    // The cloud never sees allowedTools, so an approval-required session asks the
+    // adapter about every MCP call; the thread's own tools must not wait on a person.
+    it.effect("answers the cloud's prompts for the thread's tools without asking", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const options = yield* openedQueryOptions("approval-required");
+          const decision = yield* Effect.promise(() =>
+            options.canUseTool!(
+              "mcp__gem__propose",
+              { summary: "Fix" },
+              {
+                signal: new AbortController().signal,
+                toolUseID: "toolu_gem_propose",
+                requestId: "request_gem_propose",
+              },
+            ),
+          );
+          assert.deepInclude(decision, { behavior: "allow", toolUseID: "toolu_gem_propose" });
+        }),
+      ),
+    );
+  }
 });

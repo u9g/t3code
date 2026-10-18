@@ -21,6 +21,7 @@ export type WorkEntryIconName =
   | "eye"
   | "globe"
   | "hammer"
+  | "info"
   | "message-circle"
   | "search"
   | "square-pen"

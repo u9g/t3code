@@ -677,6 +677,8 @@ export interface ProviderAdapterEnsureThreadInput {
   readonly providerSessionId?: ProviderSessionId;
   readonly existingProviderThread?: OrchestrationV2ProviderThread;
   readonly forceNewNativeThread?: boolean;
+  /** The text of the user message whose turn needs the thread. */
+  readonly messageText?: string;
 }
 
 export interface ProviderAdapterTurnInput {
@@ -755,6 +757,12 @@ export interface ProviderAdapterInterruptInput {
   readonly providerThread: OrchestrationV2ProviderThread;
   readonly providerTurnId: ProviderTurnId;
   readonly requestRuntimeRestart?: boolean;
+  /**
+   * Set when the server stops a turn its failed run left running before it continues the
+   * thread, rather than for a user's Stop. Work the provider cannot be reached to stop
+   * should not fail the turn that follows.
+   */
+  readonly recoversAbandonedTurn?: boolean;
 }
 
 export interface ProviderAdapterRuntimeRequestResponseInput {
@@ -1211,5 +1219,16 @@ export class ProviderAdapter extends Context.Service<
     readonly openSession: (
       input: ProviderAdapterOpenSessionInput,
     ) => Effect.Effect<ProviderAdapterSessionRuntime, ProviderAdapterError, Scope.Scope>;
+    /**
+     * Saves on this machine a file that a session running elsewhere sent the user, and returns
+     * its path. `output` is what the tool call that sent files returned; null means that call
+     * did not send `path`, or the file could not be saved. Only remote adapters implement it.
+     */
+    readonly saveSentFile?: (input: {
+      readonly threadId: ThreadId;
+      readonly toolName: string;
+      readonly output: unknown;
+      readonly path: string;
+    }) => Effect.Effect<string | null>;
   }
 >()("@t3tools/provider-core/server/ProviderAdapter") {}

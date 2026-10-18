@@ -169,7 +169,8 @@ interface ProviderInstanceBadgeEntry {
 
 /** Instances whose logos look alike, so only their badges tell them apart. */
 function isBadgeSibling(entry: ProviderInstanceBadgeEntry, candidate: ProviderInstanceBadgeEntry) {
-  if (candidate.driverKind !== entry.driverKind) return false;
+  const sharesLogo = entry.driverKind === "claudeCloud" && candidate.driverKind === "claudeAgent";
+  if (candidate.driverKind !== entry.driverKind && !sharesLogo) return false;
   // Historical threads still need to distinguish accounts that are all disabled.
   if (entry.enabled && !candidate.enabled) return false;
   return (

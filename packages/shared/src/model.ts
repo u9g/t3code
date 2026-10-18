@@ -1,5 +1,6 @@
 import {
   type CustomModelSetting,
+  DEFAULT_MODEL_BY_PROVIDER,
   type ProviderOptionDescriptor,
   type ProviderOptionSelection,
   MODEL_SLUG_ALIASES_BY_PROVIDER,
@@ -7,6 +8,7 @@ import {
 } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { copySorted } from "./Array.ts";
@@ -541,6 +543,19 @@ function cloneSelections(
   selections: ReadonlyArray<ProviderOptionSelection>,
 ): Array<ProviderOptionSelection> {
   return selections.map(cloneSelection);
+}
+
+/** The model a provider instance starts with when none is chosen, as in the composer. */
+export function defaultProviderInstanceModel(provider: {
+  readonly driverKind: ProviderDriverKind;
+  readonly models: ReadonlyArray<ServerProviderModel>;
+}): string | undefined {
+  return (
+    provider.models.find((model) => model.isDefault && !model.isCustom)?.slug ??
+    provider.models.find((model) => !model.isCustom)?.slug ??
+    provider.models[0]?.slug ??
+    DEFAULT_MODEL_BY_PROVIDER[provider.driverKind]
+  );
 }
 
 export function createModelSelection(

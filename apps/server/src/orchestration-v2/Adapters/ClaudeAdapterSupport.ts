@@ -1,3 +1,4 @@
+import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import type {
   ForkSessionOptions,
   ForkSessionResult,
@@ -246,7 +247,10 @@ export interface ClaudeAgentSdkQuerySession {
     ReadonlyArray<ClaudePermissionRule>,
     ClaudeAgentSdkQueryRunnerError
   >;
-  readonly interrupt: Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
+  readonly interrupt: Effect.Effect<
+    ClaudeQueryInterruptReceipt | void,
+    ClaudeAgentSdkQueryRunnerError
+  >;
   readonly close: Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
   /** Completes once the CLI process has exited, after its last transcript write. */
   readonly exited?: Effect.Effect<void>;
@@ -257,17 +261,109 @@ export interface ClaudeAgentSdkQuerySession {
   readonly hasListeningServer: Effect.Effect<boolean>;
   /** User MCP servers left out after Claude never finished registering them. */
   readonly unavailableMcpServers?: ReadonlyArray<string>;
+  /** Shown once, as notices in the first turn that uses this query. */
+  readonly startupNotices?: ReadonlyArray<string>;
 }
+
+/**
+ * What a remote session reports for an interrupt: prompts still waiting behind
+ * the aborted turn, and prompts it dropped because the interrupt cancelled them.
+ */
+export interface ClaudeQueryInterruptReceipt {
+  readonly stillQueued: ReadonlyArray<string>;
+  readonly cancelled: ReadonlyArray<string>;
+}
+
+const CLAUDE_CLOUD_FAILURES = {
+  no_project_folder:
+    "Claude Cloud runs on a project's GitHub repository, and this thread has no project folder. Start the thread from a project.",
+  not_a_repository:
+    "Claude Cloud needs a project backed by a GitHub repository, and this thread's folder is not a git repository. Start the thread in a project cloned from GitHub.",
+  no_remote:
+    "Claude Cloud works on a GitHub repository, and this project has no git remote. Push it to GitHub first.",
+  not_github:
+    "Claude Cloud works on GitHub repositories, and this project's git remote is not on github.com. Push the project to GitHub first.",
+  repository_unreadable:
+    "Claude Cloud could not read this project's git repository. Check that git works in the project's folder.",
+  repository_not_chosen:
+    "This thread has no project, and Claude could not tell which GitHub repository it is for. Name the repository (owner/name or a github.com link) in your message, or start the thread from a project.",
+  repository_choice_failed:
+    "This thread has no project, and Claude on this machine could not choose a GitHub repository for it. Check that `claude` runs here, or start the thread from a project.",
+  no_environment:
+    "Claude Cloud found no cloud environment to run in. Create one at https://claude.ai/code, or choose one in this provider's settings.",
+  login_missing: "Claude Cloud needs a Claude login. Sign in with `claude auth login`.",
+  login_no_sessions_scope:
+    "This Claude login cannot use Claude Code cloud sessions. Sign in with a Claude subscription using `claude auth login`.",
+  login_expired:
+    "The Claude login has expired. Run `claude` once to refresh it, or sign in again with `claude auth login`.",
+  login_unreadable:
+    "Claude Cloud could not read the Claude login. Sign in again with `claude auth login`.",
+  login_rejected:
+    "Claude rejected the Claude login. Run `claude` once to refresh it, or sign in again with `claude auth login`.",
+  login_refused:
+    "Claude refused this login access to the Claude Code cloud session. Sign in with `claude auth login` to the account that started it.",
+  session_archived:
+    "This Claude Code cloud session was archived, so it can't take new messages. Start a new thread to keep going.",
+  session_failed:
+    "This Claude Code cloud session failed, so it can't take new messages. Start a new thread to keep going.",
+  session_missing:
+    "This Claude Code cloud session no longer exists. Start a new thread to keep going.",
+  session_inactive:
+    "This Claude Code cloud session is no longer active. Start a new thread to keep going.",
+  session_start_timed_out:
+    "The Claude Code cloud session did not start in time. Send the message again.",
+  branch_not_found:
+    "The Claude Code cloud session couldn't check out the branch from GitHub, so it never started. Check that the branch is pushed and still exists on GitHub, then start a new thread.",
+  session_start_failed:
+    "The Claude Code cloud environment failed to start, so this session can't run. Start a new thread to try again.",
+  environment_deleted:
+    "The cloud environment this Claude Code session runs in was deleted. Start a new thread to keep going.",
+  fork_unsupported: "Claude Code cloud sessions cannot be forked.",
+  message_not_prepared:
+    "T3 Code could not prepare the message for the Claude Code cloud session. Send it again.",
+  message_not_received: "The Claude Code cloud session did not receive the message. Send it again.",
+  model_change_failed: "The Claude Code cloud session could not change the model. Try again.",
+  settings_change_failed: "The Claude Code cloud session could not change its settings. Try again.",
+  permission_mode_change_failed:
+    "The Claude Code cloud session could not change the permission mode. Try again.",
+  task_stop_failed: "The Claude Code cloud session could not stop the task. Try again.",
+  backgrounding_failed:
+    "The Claude Code cloud session could not move the task to the background. Try again.",
+  interrupt_failed: "The Claude Code cloud session could not stop the turn. Try again.",
+  control_timed_out: "The Claude Code cloud session did not answer in time. Try again.",
+  connection_lost:
+    "T3 Code lost its connection to the Claude Code cloud session. Send the message again to reconnect.",
+  disconnected:
+    "T3 Code disconnected from this Claude Code cloud session. Send the message again to reconnect.",
+  sent_file_too_large:
+    "A file the Claude Code cloud session sent is larger than T3 Code downloads (256 MB).",
+  sent_file_unsaved: "T3 Code could not save a file the Claude Code cloud session sent.",
+  rate_limited: "Claude Cloud is rate limiting requests. Try again soon.",
+  request_failed: "Claude Cloud could not complete the request. Try again in a moment.",
+  unexpected_response:
+    "Claude Cloud sent a response T3 Code did not understand. Try again in a moment, or update T3 Code if it keeps happening.",
+} as const;
+
+export type ClaudeCloudFailureReason = keyof typeof CLAUDE_CLOUD_FAILURES;
 
 export class ClaudeAgentSdkQueryRunnerError extends Schema.TaggedError<ClaudeAgentSdkQueryRunnerError>()(
   "ClaudeAgentSdkQueryRunnerError",
   {
     method: Schema.String,
     cause: Schema.Defect(),
+    /**
+     * Set by the cloud runner, whose failures the user can act on. Local SDK
+     * and CLI failures have none and keep the generic message.
+     */
+    reason: Schema.optional(
+      Schema.Literals(Object.keys(CLAUDE_CLOUD_FAILURES) as Array<ClaudeCloudFailureReason>),
+    ),
   },
 ) {
   override get message(): string {
-    return "Claude Agent SDK query failed.";
+    return this.reason === undefined
+      ? "Claude Agent SDK query failed."
+      : CLAUDE_CLOUD_FAILURES[this.reason];
   }
 }
 
@@ -289,6 +385,12 @@ export interface ClaudeAgentSdkSubagentLookupInput {
   readonly providerSessionId: OrchestrationV2ProviderSession["id"];
 }
 
+// What a remote session is for, which `allocateSessionIdFor` creates it from.
+export type ClaudeAgentSdkSessionAllocateInput = Pick<
+  ProviderAdapter.ProviderAdapterEnsureThreadInput,
+  "threadId" | "title" | "modelSelection" | "runtimePolicy" | "messageText"
+>;
+
 export interface ClaudeAgentSdkQueryRunnerShape {
   readonly allocateSessionId: Effect.Effect<string, ClaudeAgentSdkQueryRunnerError>;
   readonly open: (
@@ -308,6 +410,35 @@ export interface ClaudeAgentSdkQueryRunnerShape {
     input: ClaudeAgentSdkSubagentLookupInput,
   ) => Effect.Effect<string | null, ClaudeAgentSdkQueryRunnerError>;
   readonly assertComplete: Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
+  /**
+   * Used instead of `allocateSessionId` when present. A runner that hosts
+   * sessions remotely creates the session here, so it gets what the session
+   * is for; a local runner only needs a fresh id.
+   */
+  readonly allocateSessionIdFor?: (
+    input: ClaudeAgentSdkSessionAllocateInput,
+  ) => Effect.Effect<string, ClaudeAgentSdkQueryRunnerError>;
+  /**
+   * Fails when a remote session can no longer take turns (for example it was
+   * archived elsewhere), so resuming falls back to a fresh session.
+   */
+  readonly checkResumable?: (
+    nativeThreadId: string,
+  ) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
+  /**
+   * Saves a file a remote session sent the user with SendUserFile on this
+   * machine, and returns its path. Only remote runners have such files.
+   */
+  readonly fetchSentFile?: (
+    input: ClaudeAgentSdkSentFileInput,
+  ) => Effect.Effect<string, ClaudeAgentSdkQueryRunnerError>;
+}
+
+export interface ClaudeAgentSdkSentFileInput {
+  readonly threadId: ThreadId;
+  readonly fileUuid: string;
+  /** Where the file was in the session's container. */
+  readonly path: string;
 }
 
 export class ClaudeAgentSdkQueryRunner extends Context.Service<

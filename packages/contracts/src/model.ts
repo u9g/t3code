@@ -128,6 +128,7 @@ export type CustomModelSetting = typeof CustomModelSetting.Type;
 
 const CODEX_DRIVER_KIND = ProviderDriverKind.make("codex");
 const CLAUDE_DRIVER_KIND = ProviderDriverKind.make("claudeAgent");
+const CLAUDE_CLOUD_DRIVER_KIND = ProviderDriverKind.make("claudeCloud");
 const COPILOT_DRIVER_KIND = ProviderDriverKind.make("githubCopilot");
 const CURSOR_DRIVER_KIND = ProviderDriverKind.make("cursor");
 const GROK_DRIVER_KIND = ProviderDriverKind.make("grok");
@@ -137,6 +138,14 @@ const MUSE_DRIVER_KIND = ProviderDriverKind.make("muse");
 const PI_DRIVER_KIND = ProviderDriverKind.make("pi");
 const ACP_REGISTRY_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
 const OPENCODE_DRIVER_KIND = ProviderDriverKind.make("opencode");
+
+/**
+ * Claude Cloud runs the same Claude Code agent as `claudeAgent`, only in Anthropic's cloud, so
+ * behavior that belongs to the agent (model options, native subagent and task stops, prompt
+ * caching) applies to both.
+ */
+export const isClaudeCodeDriver = (driver: string | null | undefined): boolean =>
+  driver === CLAUDE_DRIVER_KIND || driver === CLAUDE_CLOUD_DRIVER_KIND;
 
 export const DEFAULT_MODEL = "gpt-6.3-astra";
 
@@ -155,9 +164,12 @@ export const DEFAULT_TEXT_GENERATION_REASONING_EFFORT = "low";
 /** Let Muse pick the account's default model. Never send this ID to Muse. */
 export const MUSE_DEFAULT_MODEL = "default";
 
+const CLAUDE_DEFAULT_MODEL = "claude-opus-5-6";
+
 export const DEFAULT_MODEL_BY_PROVIDER: Partial<Record<ProviderDriverKind, string>> = {
   [CODEX_DRIVER_KIND]: DEFAULT_MODEL,
-  [CLAUDE_DRIVER_KIND]: "claude-opus-5-6",
+  [CLAUDE_DRIVER_KIND]: CLAUDE_DEFAULT_MODEL,
+  [CLAUDE_CLOUD_DRIVER_KIND]: CLAUDE_DEFAULT_MODEL,
   [CURSOR_DRIVER_KIND]: "auto",
   [COPILOT_DRIVER_KIND]: "auto",
   [FX_DRIVER_KIND]: "default",
@@ -211,6 +223,7 @@ export const PROVIDER_DISPLAY_NAMES: Partial<Record<ProviderDriverKind, string>>
   [ProviderDriverKind.make("antigravity")]: "Antigravity",
   [CODEX_DRIVER_KIND]: "Codex",
   [CLAUDE_DRIVER_KIND]: "Claude",
+  [CLAUDE_CLOUD_DRIVER_KIND]: "Claude Cloud",
   [CURSOR_DRIVER_KIND]: "Grok Build",
   [COPILOT_DRIVER_KIND]: "GitHub Copilot",
   [GROK_DRIVER_KIND]: "Grok Build (legacy ACP)",

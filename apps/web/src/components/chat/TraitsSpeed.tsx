@@ -1,5 +1,5 @@
 import { serviceTierSpeed } from "@t3tools/client-runtime/model-traits";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import { isClaudeCodeDriver, type ProviderOptionDescriptor } from "@t3tools/contracts/model";
 import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { getProviderOptionCurrentValue } from "@t3tools/shared/model";
 import { mSource, msg, T } from "gt-react";
@@ -55,7 +55,7 @@ export function TraitsSpeedIcon({
           "fill-current opacity-80",
           size === "xs"
             ? "text-current"
-            : provider === "claudeAgent"
+            : isClaudeCodeDriver(provider)
               ? "text-[#d97757]"
               : "text-foreground",
         )}

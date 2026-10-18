@@ -149,6 +149,14 @@ function curatedCauseMessages(cause: unknown): {
       if (typeof cause !== "object") break;
       const tag = (cause as Record<string, unknown>)._tag;
       switch (tag) {
+        case "ClaudeAgentSdkQueryRunnerError":
+          // Only the Claude Cloud runner classifies its failures, and its
+          // message is fixed per reason. Local SDK and CLI failures have no
+          // reason and stay behind the generic message.
+          if (typeof (cause as Record<string, unknown>).reason === "string") {
+            return { known: stringField(cause, "message"), category: categoryMessage() };
+          }
+          break;
         case "ContextHandoffBudgetError":
           return { known: new ContextHandoffBudgetError().message, category: categoryMessage() };
         case "ContextHandoffBackgroundWorkError":

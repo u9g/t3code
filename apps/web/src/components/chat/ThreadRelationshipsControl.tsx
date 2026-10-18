@@ -31,6 +31,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-workflows";
 import { NodeId, type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { isClaudeCodeDriver } from "@t3tools/contracts/model";
 import {
   canStopNativeSubagent,
   isProviderNativeSubagentThread,
@@ -1014,7 +1015,7 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       canOperateWorkflow &&
       workflowGroup?.workflow.status === "running" &&
       agent?.origin === "provider_native" &&
-      providerDriver === "claudeAgent";
+      isClaudeCodeDriver(providerDriver);
     const trailingVisibilityClass = (workflowGroup ? canStopWorkflow : canStop)
       ? "group-hover:opacity-0 group-focus-within:opacity-0 pointer-coarse:opacity-0 [@media(hover:none)]:opacity-0"
       : "";

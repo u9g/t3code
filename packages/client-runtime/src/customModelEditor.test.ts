@@ -1,8 +1,13 @@
 import { mSource } from "gt-i18n";
+import type { ModelCapabilities } from "@t3tools/contracts/model";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   definitionFromDraft,
+  optionPresets,
+  withCopiedOptions,
   draftFromDefinition,
   settleCustomModel,
   type CustomModelDraft,
@@ -82,5 +87,34 @@ describe("custom model editor", () => {
     });
     // Someone else's model of that name is still a duplicate.
     expect(settle(draft({}), [{ ...sent, name: "Theirs" }])).toMatchObject({ field: "slug" });
+  });
+
+  it("keeps Claude context choices out of copied options and offers the same presets on Cloud", () => {
+    const capabilities: ModelCapabilities = {
+      optionDescriptors: [
+        {
+          id: "contextWindow",
+          label: "Context",
+          type: "select",
+          options: [{ id: "1m", label: "1M", isDefault: true }],
+        },
+        { id: "thinking", label: "Thinking", type: "boolean", currentValue: true },
+      ],
+    };
+    const model = { slug: "custom", name: "Custom", capabilities } satisfies Partial<ServerProviderModel>;
+    const claude = ProviderDriverKind.make("claudeAgent");
+    const cloud = ProviderDriverKind.make("claudeCloud");
+    const cursor = ProviderDriverKind.make("cursor");
+    const copiedOptionIds = (driver: ProviderDriverKind) =>
+      withCopiedOptions(draft({}), model as ServerProviderModel, driver).descriptors.map(({ id }) => id);
+    expect(copiedOptionIds(claude)).toEqual(["thinking"]);
+    expect(copiedOptionIds(cloud)).toEqual(["thinking"]);
+    expect(copiedOptionIds(cursor)).toEqual(["contextWindow", "thinking"]);
+    const claudePresets = optionPresets(claude, mSource);
+    expect(claudePresets.map(({ id }) => id)).not.toContain("contextWindow");
+    expect(optionPresets(cloud, mSource)).toEqual(claudePresets);
+    expect(
+      definitionFromDraft(draftFromDefinition(model)).capabilities?.optionDescriptors?.[0],
+    ).toMatchObject(capabilities.optionDescriptors![0]!);
   });
 });

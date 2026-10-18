@@ -806,6 +806,61 @@ it.effect("a launch retried with the same clientRequestId replays the first one"
   ),
 );
 
+it.effect("a launch on a provider alone starts with the model the composer picks for it", () =>
+  Effect.gen(function* () {
+    const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+    const { projectId, modelSelection, dependencies } = clientLaunchHarness({
+      runtimeModeCeiling: "full-access",
+      providers: [
+        {
+          instanceId: ProviderInstanceId.make("claudeCloud"),
+          driver: "claudeCloud",
+          models: [
+            { slug: "my-custom-model", isCustom: true },
+            { slug: "claude-opus-5-5", isCustom: false },
+            { slug: "claude-fable-5-1", isCustom: false },
+          ],
+        },
+        { instanceId: ProviderInstanceId.make("empty"), driver: "unknownDriver", models: [] },
+      ] as unknown as readonly ServerProvider[],
+      launched,
+    });
+    const toolkit = yield* ProjectToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
+      ),
+    );
+    const launch = (input: {
+      readonly providerInstanceId: ProviderInstanceId;
+      readonly modelSelection?: ModelSelection;
+    }) =>
+      toolkit.handle("t3_thread_launch", { title: "Fix", projectId, ...input }).pipe(
+        Stream.unwrap,
+        Stream.runCollect,
+        Effect.provide(dependencies),
+        Effect.map((results) => results.at(-1)?.result),
+      );
+
+    // The first built-in model, as no model is marked default.
+    yield* launch({ providerInstanceId: ProviderInstanceId.make("claudeCloud") });
+    // The project's default is on this instance, so it is kept as it is.
+    yield* launch({ providerInstanceId: modelSelection.instanceId });
+    expect(launched.map((entry) => entry.modelSelection)).toEqual([
+      { instanceId: "claudeCloud", model: "claude-opus-5-5" },
+      modelSelection,
+    ]);
+
+    for (const refused of [
+      { providerInstanceId: ProviderInstanceId.make("claudeCloud"), modelSelection },
+      { providerInstanceId: ProviderInstanceId.make("missing") },
+      { providerInstanceId: ProviderInstanceId.make("empty") },
+    ]) {
+      expect(yield* launch(refused)).toMatchObject({ code: "invalid_request" });
+    }
+    expect(launched).toHaveLength(2);
+  }),
+);
+
 it.effect("a launch binds only an existing checkout that is one of the project's worktrees", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
@@ -1390,7 +1445,7 @@ it.live("notifyOnCompletion wakes the caller after a restart resumes the launche
 it.effect("a launch with MCP servers starts only on a provider that gives them to its agent", () =>
   Effect.gen(function* () {
     const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
-    const providers: ServerProvider[] = ["claudeAgent", "codex"].map((driver) => ({
+    const providers: ServerProvider[] = ["claudeAgent", "claudeCloud", "codex"].map((driver) => ({
       instanceId: ProviderInstanceId.make(driver),
       driver: ProviderDriverKind.make(driver),
       enabled: true,
@@ -1424,14 +1479,15 @@ it.effect("a launch with MCP servers starts only on a provider that gives them t
       }).pipe(Effect.map((results) => results.at(-1)?.result));
 
     yield* launch("claudeAgent");
-    expect(launched.map((entry) => entry.mcpServers)).toEqual([mcpServers]);
+    yield* launch("claudeCloud");
+    expect(launched.map((entry) => entry.mcpServers)).toEqual([mcpServers, mcpServers]);
 
     expect(yield* launch("codex")).toMatchObject({
       code: "invalid_request",
-      message: "This thread has MCP servers of its own, which codex cannot use. Run it on Claude.",
+      message: "This thread has MCP servers of its own, which codex cannot use. Run it on Claude or Claude Cloud.",
     });
     expect(yield* launch("missing")).toMatchObject({ code: "invalid_request" });
-    expect(launched).toHaveLength(1);
+    expect(launched).toHaveLength(2);
 
     const limited = yield* clientLaunchHarness({
       runtimeModeCeiling: "auto-accept-edits",
@@ -1441,11 +1497,11 @@ it.effect("a launch with MCP servers starts only on a provider that gives them t
     const refused = yield* limited.call("t3_thread_launch", {
       title: "Fix",
       projectId: limited.projectId,
-      modelSelection: { instanceId: ProviderInstanceId.make("claudeAgent"), model: "test-model" },
+      modelSelection: { instanceId: ProviderInstanceId.make("claudeCloud"), model: "test-model" },
       mcpServers,
     });
     expect(refused.at(-1)?.result).toMatchObject({ code: "capability_denied" });
-    expect(launched).toHaveLength(1);
+    expect(launched).toHaveLength(2);
   }),
 );
 

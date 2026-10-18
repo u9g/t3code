@@ -1,3 +1,5 @@
+import { isClaudeCodeDriver } from "@t3tools/contracts/model";
+
 /** Adapter and client match these dialog strings; reword them only here. */
 export const CLAUDE_RESUME_COMPACTION_NEVER_ANSWER = "Don't ask again";
 export const CLAUDE_RESUME_COMPACTION_COMPACT_ANSWER = "Compact and continue";
@@ -59,7 +61,7 @@ export function resumeCompactionAvailableAtMs(input: {
   readonly promptCacheTtlMs?: number | undefined;
 }): number | null {
   if (
-    input.provider !== "claudeAgent" ||
+    !isClaudeCodeDriver(input.provider) ||
     (input.usedTokens ?? 0) < COMPACTION_SUGGESTION_MIN_TOKENS
   ) {
     return null;

@@ -1,5 +1,5 @@
 import { isProviderDriverKind, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { AntigravitySettings, ClaudeSettings, CodexSettings } from "@t3tools/contracts/settings";
+import { AntigravitySettings, ClaudeCloudSettings, ClaudeSettings, CodexSettings } from "@t3tools/contracts/settings";
 import { acpRegistryClient } from "@t3tools/provider-acp-registry/client";
 import { makeProviderClientRegistry, type ProviderIcon } from "@t3tools/provider-core/client";
 import { modelShortName } from "@t3tools/provider-core/modelShortName";
@@ -57,6 +57,13 @@ export const providerClients = makeProviderClientRegistry([
     modelFamilies: ["Claude "],
     acpRegistryAgentIds: ["claude-acp"],
     settingsSchema: ClaudeSettings,
+  },
+  {
+    driverKind: ProviderDriverKind.make("claudeCloud"),
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- Provider brand name.
+    label: "Claude Cloud",
+    modelFamilies: ["Claude "],
+    settingsSchema: ClaudeCloudSettings,
   },
   cursorClient,
   fxClient,

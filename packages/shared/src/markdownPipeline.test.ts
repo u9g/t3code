@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import type { Root, RootContent } from "mdast";
+import { markdownFilePathDestination } from "./markdownLinks.ts";
 import {
   CHAT_MARKDOWN_REHYPE_PLUGINS,
   CHAT_MARKDOWN_REMARK_PLUGINS,
@@ -623,6 +624,23 @@ it("shows the spaces and tabs typed at the start of each line of a user message"
       "Plan Step one Step two Detail a Detail b",
     );
   }
+});
+
+it.each([
+  ["C:\\Users\\Jo Smith\\.t3\\userdata\\files\\clip (1) #2.mp4", "dataLocalSrc"],
+  ["/home/jo smith/.t3/userdata/files/clip (1) #2.mp4", "src"],
+])("hands an image destination built from %s back unchanged", (path, property) => {
+  const destination = markdownFilePathDestination(path);
+  const processor = unified()
+    .use(remarkParse)
+    .use(CHAT_MARKDOWN_REMARK_PLUGINS)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
+  const tree = processor.runSync(processor.parse(`Sent:\n\n![clip](${destination})`));
+  expect(tree.children[2]).toMatchObject({
+    tagName: "p",
+    children: [{ tagName: "img", properties: { [property]: destination } }],
+  });
 });
 
 it.each([["default", CHAT_MARKDOWN_REMARK_PLUGINS]] as const)(

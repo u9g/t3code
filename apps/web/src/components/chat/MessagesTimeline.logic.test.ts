@@ -31,6 +31,7 @@ import {
   deriveMessagesTimelineRows,
   liveAnswerPreview,
   deriveMessagesTimelineRowsWithState,
+  extractGithubLinks,
   type MessagesTimelineRow,
   workEntryDisplayLabel,
 } from "./MessagesTimeline.logic";
@@ -3308,5 +3309,28 @@ describe("live subagents after their parent turn settles", () => {
     expect(rows.find((row) => row.id === "done")).toMatchObject({
       subagents: [{ item: { id: "done" } }, { item: { id: "live" } }],
     });
+  });
+});
+
+describe("extractGithubLinks", () => {
+  it("collects bare, markdown, and autolinked github URLs once each", () => {
+    expect(
+      extractGithubLinks(
+        [
+          "Opened https://github.com/acme/app/pull/12.",
+          "See [the issue](https://github.com/acme/app/issues/3) and <https://github.com/acme/app/pull/12>.",
+          "**https://github.com/acme/app/blob/main/src/a.ts#L4**",
+          "Not https://gitlab.com/acme/app or http://example.com/github.com/x",
+        ].join("\n"),
+      ),
+    ).toEqual([
+      "https://github.com/acme/app/pull/12",
+      "https://github.com/acme/app/issues/3",
+      "https://github.com/acme/app/blob/main/src/a.ts#L4",
+    ]);
+  });
+
+  it("returns nothing when no github URL is present", () => {
+    expect(extractGithubLinks("Done. Tests pass.")).toEqual([]);
   });
 });

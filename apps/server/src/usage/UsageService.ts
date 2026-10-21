@@ -9,7 +9,7 @@ import {
   type UsageAccessRequest,
   USAGE_CONTRACT_VERSION,
   type ServerSettings as ServerSettingsValue,
-  type UsageProviderKind,
+  UsageProviderKind,
   type UsageSource,
   type UsagePricing,
   UsageSummary,
@@ -31,6 +31,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+import * as SqlClient from "effect/sql/SqlClient";
 import * as Semaphore from "effect/Semaphore";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
@@ -306,6 +307,12 @@ export class UsageService extends Context.Service<
   }
 >()("t3/usage/UsageService") {}
 
+/** Usage groups providers by product; a run records the driver that ran it. */
+function usageProviderForDriver(driver: string): UsageProviderKind | null {
+  if (driver === "claudeAgent") return "claude";
+  return Schema.is(UsageProviderKind)(driver) ? driver : null;
+}
+
 export const make = Effect.gen(function* () {
   const serviceScope = yield* Effect.scope;
   const fileSystem = yield* FileSystem.FileSystem;
@@ -334,6 +341,23 @@ export const make = Effect.gen(function* () {
     });
   const hostname = yield* HostProcess.Hostname;
   const readerContext = yield* Effect.context<BuiltInUsageReadersEnv>();
+  const sql = yield* SqlClient.SqlClient;
+  // Prompts this server's scheduled tasks sent. A database without the tables yet has none.
+  const readScheduledPrompts = (sinceMs: number) =>
+    sql<{
+      readonly created_at: string;
+      readonly provider: string;
+      readonly model: string | null;
+    }>`
+      SELECT message.created_at AS created_at,
+        run.provider AS provider,
+        json_extract(run.payload_json, '$.modelSelection.model') AS model
+      FROM orchestration_v2_projection_messages AS message
+      JOIN orchestration_v2_projection_runs AS run ON run.run_id = message.run_id
+      WHERE message.role = 'user'
+        AND json_extract(message.payload_json, '$.scheduledTaskId') IS NOT NULL
+        AND message.created_at >= ${DateTime.formatIso(DateTime.makeUnsafe(sinceMs))}
+    `.pipe(Effect.orElseSucceed(() => []));
 
   const fileCache: ScanCache = new Map();
   let fileCacheVersion = 0;
@@ -2258,6 +2282,12 @@ export const make = Effect.gen(function* () {
         ),
       );
 
+    for (const row of yield* readScheduledPrompts(windowStartMs)) {
+      const provider = usageProviderForDriver(row.provider);
+      const timestampMs = Date.parse(row.created_at);
+      if (provider === null || row.model === null || Number.isNaN(timestampMs)) continue;
+      aggregator.addScheduledPrompt(timestampMs, provider, row.model);
+    }
     const aggregated = aggregator.finish();
     // Reused scans keep their scan time: clients let the newest read win when two servers share a directory.
     const readAt =
@@ -2282,6 +2312,9 @@ export const make = Effect.gen(function* () {
       scanDurationMs: Math.max(0, finishedAtMs - startedAtMs),
       ...(input.modelFilter === undefined ? {} : { modelFilter: input.modelFilter }),
       accessRequests: pendingAccessRequests,
+      ...(aggregated.scheduledPrompts.length === 0
+        ? {}
+        : { scheduledPrompts: aggregated.scheduledPrompts }),
       revision,
     } satisfies UsageSummary;
 

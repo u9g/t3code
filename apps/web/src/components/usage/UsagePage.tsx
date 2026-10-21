@@ -734,6 +734,8 @@ function UsageOverview({
                       other: part`${{ formatted: formatCount(merged.sessions, locale) }} sessions`,
                     },
                   )}`}
+                  {metric === "turns" &&
+                    ` · ${gt`${{ count: formatCount(merged.scheduledPrompts, locale) }} scheduled`}`}
                 </span>
                 {metric === "cost" && ` · ${gt`API estimate`}`}
               </span>
@@ -836,7 +838,7 @@ function UsageOverview({
                       )}`
                     : metric === "tokens"
                       ? gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(totals?.costUsd ?? 0, locale) }}`
-                      : gt`${{ share: formatPercent(share, undefined, locale) }} of turns · ${{ tokens: formatTokens(totals?.totalTokens ?? 0, locale) }} tokens`}
+                      : gt`${{ share: formatPercent(share, undefined, locale) }} of turns · ${{ scheduled: formatCount(totals?.scheduledPrompts ?? 0, locale) }} scheduled · ${{ tokens: formatTokens(totals?.totalTokens ?? 0, locale) }} tokens`}
                 </p>
               </div>
             );
@@ -980,15 +982,18 @@ function UsageOverview({
                 <th className="py-2 pl-6 font-normal">
                   <T>Tokens</T>
                 </th>
-                <th className="py-2 pr-2 pl-6 font-normal">
+                <th className="py-2 pl-6 font-normal">
                   <T>Turns</T>
+                </th>
+                <th className="py-2 pr-2 pl-6 font-normal">
+                  <T>Scheduled</T>
                 </th>
               </tr>
             </thead>
             <tbody>
               {breakdownModels.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-muted-foreground">
+                  <td colSpan={7} className="py-6 text-center text-muted-foreground">
                     <T>No activity in this window.</T>
                   </td>
                 </tr>
@@ -1045,8 +1050,11 @@ function UsageOverview({
                       <td className={cn("py-2.5 pl-6", rowFigures)}>
                         {formatTokens(model.totalTokens, locale)}
                       </td>
-                      <td className={cn("py-2.5 pr-2 pl-6", rowFigures)}>
+                      <td className={cn("py-2.5 pl-6", rowFigures)}>
                         {formatCount(model.prompts, locale)}
+                      </td>
+                      <td className={cn("py-2.5 pr-2 pl-6", rowFigures)}>
+                        {formatCount(model.scheduledPrompts, locale)}
                       </td>
                     </tr>
                   );
@@ -1079,8 +1087,11 @@ function UsageOverview({
                   <th className="py-2 pl-4 text-right font-normal">
                     <T>Tokens</T>
                   </th>
-                  <th className="py-2 pr-2 pl-4 text-right font-normal">
+                  <th className="py-2 pl-4 text-right font-normal">
                     <T>Turns</T>
+                  </th>
+                  <th className="py-2 pr-2 pl-4 text-right font-normal">
+                    <T>Scheduled</T>
                   </th>
                 </tr>
               </thead>
@@ -1088,7 +1099,7 @@ function UsageOverview({
                 {breakdownPeriods.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={activeProviders.length + 4}
+                      colSpan={activeProviders.length + 5}
                       className="py-6 text-center text-muted-foreground"
                     >
                       <T>No activity in this window.</T>
@@ -1140,11 +1151,19 @@ function UsageOverview({
                       </td>
                       <td
                         className={cn(
-                          "py-2 pr-2 pl-4 text-right text-muted-foreground tabular-nums",
+                          "py-2 pl-4 text-right text-muted-foreground tabular-nums",
                           figureClass(loadingPartial),
                         )}
                       >
                         {formatCount(period.prompts, locale)}
+                      </td>
+                      <td
+                        className={cn(
+                          "py-2 pr-2 pl-4 text-right text-muted-foreground tabular-nums",
+                          figureClass(loadingPartial),
+                        )}
+                      >
+                        {formatCount(period.scheduledPrompts, locale)}
                       </td>
                     </tr>
                   ))

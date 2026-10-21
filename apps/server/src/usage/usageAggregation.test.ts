@@ -265,3 +265,30 @@ it("counts a forked session's shared usage once, as T3 Code's when it ran either
   expect(bucket?.records).toBe(2);
   expect(bucket?.t3CostUsd).toBeCloseTo(bucket!.costUsd / 2);
 });
+
+describe("scheduled prompts", () => {
+  it("counts them by day, provider and aliased model, inside the window only", () => {
+    const aggregator = new UsageAggregator({
+      timeZone: "UTC",
+      sinceDay: "2026-08-01",
+      untilDay: "2026-08-31",
+      resolution: "day",
+      rates,
+      modelAliases: resolveModelAliases({ "claude-fable-5-preview": "claude-fable-5" }),
+    });
+    aggregator.addScheduledPrompt(
+      Date.parse("2026-08-02T10:00:00Z"),
+      "claude",
+      "claude-fable-5-preview",
+    );
+    aggregator.addScheduledPrompt(Date.parse("2026-08-02T11:00:00Z"), "claude", "claude-fable-5");
+    aggregator.addScheduledPrompt(Date.parse("2026-09-02T10:00:00Z"), "claude", "claude-fable-5");
+    aggregator.addScheduledPrompt(Number.NaN, "claude", "claude-fable-5");
+
+    const result = aggregator.finish();
+    expect(result.scheduledPrompts).toEqual([
+      { day: "2026-08-02", provider: "claude", model: "claude-fable-5", count: 2 },
+    ]);
+    expect(result.buckets).toEqual([]);
+  });
+});

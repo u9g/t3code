@@ -150,6 +150,7 @@ type SerializedRecord = readonly [
   rateModelIndex?: number | null,
   unresolvedServiceTierTurnId?: string | null,
   cacheCreation1hTokens?: number,
+  prompts?: number | null,
   modelCalls?: number,
 ];
 
@@ -224,13 +225,20 @@ function serializeFile(
       ? ([
           record.unresolvedServiceTierTurnId ?? null,
           record.cacheCreation1hTokens ?? 0,
+          record.prompts ?? null,
           record.modelCalls,
         ] as const)
-      : record.cacheCreation1hTokens !== undefined
-        ? ([record.unresolvedServiceTierTurnId ?? null, record.cacheCreation1hTokens] as const)
-        : record.unresolvedServiceTierTurnId !== undefined
-          ? ([record.unresolvedServiceTierTurnId] as const)
-          : ([] as const)),
+      : record.prompts !== undefined
+        ? ([
+            record.unresolvedServiceTierTurnId ?? null,
+            record.cacheCreation1hTokens ?? 0,
+            record.prompts,
+          ] as const)
+        : record.cacheCreation1hTokens !== undefined
+          ? ([record.unresolvedServiceTierTurnId ?? null, record.cacheCreation1hTokens] as const)
+          : record.unresolvedServiceTierTurnId !== undefined
+            ? ([record.unresolvedServiceTierTurnId] as const)
+            : ([] as const)),
   ];
   // Only reference earlier files in this document. A .changes file must stand alone.
   const rows: (SerializedRecord | CopyRange)[] = [];
@@ -590,6 +598,8 @@ export function makeScanFileDecoder(
     const isClaude = provider === "claude";
     const isPi = provider === "pi";
     const isLegacyGrok = provider === "grok" && version < 17;
+    // Upstream v18 used the fork's prompt slot for Grok model-call counts.
+    const grokV18 = version === 18 && provider === "grok";
     const supportsUnresolvedTier = version >= 7;
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -627,7 +637,8 @@ export function makeScanFileDecoder(
       const rateModelIndex = row[11];
       const unresolvedServiceTierTurnId = row[12];
       const cacheCreation1h = row.length > 13 && row[13] !== undefined ? row[13] : 0;
-      const modelCalls = row.length > 14 && row[14] !== undefined ? row[14] : 1;
+      const prompts = grokV18 ? undefined : (row[14] ?? undefined);
+      const modelCalls = (grokV18 ? row[14] : row[15]) ?? 1;
 
       const speed = typeof speedIndex === "number" ? SPEEDS[speedIndex] : undefined;
       const model = typeof modelIndex === "number" ? models[modelIndex] : undefined;
@@ -643,6 +654,8 @@ export function makeScanFileDecoder(
         !Number.isFinite(modelCalls) ||
         modelCalls < 0 ||
         (rateModelIndex != null && rateModel === undefined) ||
+        (prompts !== undefined &&
+          (typeof prompts !== "number" || !Number.isSafeInteger(prompts) || prompts <= 0)) ||
         typeof uncached !== "number" ||
         !Number.isFinite(uncached) ||
         typeof cached !== "number" ||
@@ -681,6 +694,7 @@ export function makeScanFileDecoder(
         reportedCostUsd: number | null;
         speed: UsageSpeed;
         modelCalls?: number;
+        prompts?: number;
         unresolvedServiceTierTurnId?: string;
         dedupeKey: string | null;
       } = {
@@ -710,6 +724,7 @@ export function makeScanFileDecoder(
       if (rateModel !== undefined) record.rateModel = rateModel;
       if (cacheCreation1h > 0) record.cacheCreation1hTokens = cacheCreation1h;
       if (calls > 1) record.modelCalls = calls;
+      if (prompts !== undefined) record.prompts = prompts;
       if (supportsUnresolvedTier && unresolvedServiceTierTurnId != null) {
         record.unresolvedServiceTierTurnId = unresolvedServiceTierTurnId;
       }
@@ -769,7 +784,8 @@ export function makeScanFileDecoder(
       (format.state !== undefined &&
         (version < 6 ||
           // A repeated Codex snapshot could drop requests without counting a skipped record.
-          (entry.p === "codex" && root.codexRepeatedSnapshot !== true)));
+          (entry.p === "codex" &&
+            (root.codexRepeatedSnapshot !== true || version < 16 || version === 18))));
     // A corrupt state disqualifies the entry: resuming with it would attach
     // appended usage to the wrong model or replay fork-copied history.
     if (!legacy && !isValidState.get(entry.p)?.(entry.cs)) return;

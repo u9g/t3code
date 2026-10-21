@@ -2640,7 +2640,7 @@ describe("UsageService", () => {
       }),
   );
 
-  it.effect.each([4, 14])(
+  it.effect.each([4, 14, 15])(
     "upgrades a v%s cache: reparses live Codex usage, keeps deleted rollouts, removes the old file",
     (version) =>
       Effect.gen(function* () {

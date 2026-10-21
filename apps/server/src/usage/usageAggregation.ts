@@ -61,6 +61,7 @@ interface MutableBucket {
   ultrafastCostUsd: number;
   speedPremiumUsd: number;
   records: number;
+  prompts: number;
   unpricedRecords: number;
   unpricedTokens: number;
   providerReportedRecords: number;
@@ -168,6 +169,7 @@ export interface PreAggregatedDayBucket {
   readonly ultrafastCostUsd: number;
   readonly speedPremiumUsd: number;
   readonly records: number;
+  readonly prompts: number;
   readonly unpricedRecords: number;
   readonly unpricedTokens: number;
   readonly providerReportedRecords: number;
@@ -238,6 +240,7 @@ export function preAggregateFileRecords(
           ultrafastCostUsd: 0,
           speedPremiumUsd: 0,
           records: 0,
+          prompts: 0,
           unpricedRecords: 0,
           unpricedTokens: 0,
           providerReportedRecords: 0,
@@ -263,6 +266,7 @@ export function preAggregateFileRecords(
       ultrafastCostUsd: bucket.ultrafastCostUsd,
       speedPremiumUsd: bucket.speedPremiumUsd,
       records: bucket.records,
+      prompts: bucket.prompts,
       unpricedRecords: bucket.unpricedRecords,
       unpricedTokens: bucket.unpricedTokens,
       providerReportedRecords: bucket.providerReportedRecords,
@@ -309,6 +313,7 @@ function accumulateRecord(
   bucket.speedPremiumUsd += priced.speedPremiumUsd;
   bucket.cacheSavingsUsd += priced.cacheSavingsUsd;
   bucket.records += 1;
+  bucket.prompts += record.prompts ?? 0;
   if (priced.costSource === "unpriced") {
     bucket.unpricedRecords += 1;
     bucket.unpricedTokens +=
@@ -503,6 +508,7 @@ export class UsageAggregator {
     bucket.speedPremiumUsd += entry.speedPremiumUsd;
     bucket.cacheSavingsUsd += entry.cacheSavingsUsd;
     bucket.records += entry.records;
+    bucket.prompts += entry.prompts;
     bucket.unpricedRecords += entry.unpricedRecords;
     bucket.unpricedTokens += entry.unpricedTokens;
     bucket.providerReportedRecords += entry.providerReportedRecords;
@@ -585,6 +591,7 @@ export class UsageAggregator {
         ultrafastCostUsd: 0,
         speedPremiumUsd: 0,
         records: 0,
+        prompts: 0,
         unpricedRecords: 0,
         unpricedTokens: 0,
         providerReportedRecords: 0,
@@ -636,6 +643,7 @@ export class UsageAggregator {
         ...(speedPremiumUsd === 0 ? {} : { speedPremiumUsd }),
         costSource: resolveCostSource(bucket),
         records: bucket.records,
+        ...(bucket.prompts === 0 ? {} : { prompts: bucket.prompts }),
         unpricedRecords: bucket.unpricedRecords,
         unpricedTokens: bucket.unpricedTokens,
         sessions: bucket.sessions.size,

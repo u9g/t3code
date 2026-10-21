@@ -177,7 +177,7 @@ function UsageScreen(props: {
         day: hour.hourStart,
         costUsd: hour.costUsd,
         totalTokens: hour.totalTokens,
-        records: hour.records,
+        prompts: hour.prompts,
         byProvider: hour.byProvider,
       }))
     : merged.daily;
@@ -574,7 +574,7 @@ function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: Us
           ? `${formatUsd(merged.costUsd, locale)}*`
           : metric === "tokens"
             ? formatTokens(merged.totalTokens)
-            : formatCount(merged.records, locale)}
+            : formatCount(merged.prompts, locale)}
       </Text>
       <Text className="text-sm text-foreground-muted">
         {metric === "cost"
@@ -609,7 +609,7 @@ function ProviderSection(props: {
       ? b.costUsd - a.costUsd
       : metric === "tokens"
         ? b.totalTokens - a.totalTokens
-        : b.records - a.records,
+        : b.prompts - a.prompts,
   );
 
   return (
@@ -620,8 +620,8 @@ function ProviderSection(props: {
             ? provider.costShare
             : metric === "tokens"
               ? provider.tokenShare
-              : merged.records > 0
-                ? provider.records / merged.records
+              : merged.prompts > 0
+                ? provider.prompts / merged.prompts
                 : 0;
         return (
           <View
@@ -656,7 +656,7 @@ function ProviderSection(props: {
                   ? formatUsd(provider.costUsd, locale)
                   : metric === "tokens"
                     ? formatTokens(provider.totalTokens)
-                    : formatCount(provider.records, locale)}
+                    : formatCount(provider.prompts, locale)}
               </Text>
             </View>
             {props.compact ? null : (
@@ -914,7 +914,7 @@ function ModelsSection(props: {
       ? b.costUsd - a.costUsd || b.totalTokens - a.totalTokens
       : metric === "tokens"
         ? b.totalTokens - a.totalTokens || b.costUsd - a.costUsd
-        : b.records - a.records,
+        : b.prompts - a.prompts,
   );
 
   return (
@@ -940,7 +940,7 @@ function ModelsSection(props: {
               </Text>
               <Text className="text-sm text-foreground-muted">
                 {metric === "turns"
-                  ? gt`${{ share: formatPercent(merged.records > 0 ? model.records / merged.records : 0, undefined, locale) }} of turns · ${{ tokens: formatTokens(model.totalTokens) }} tokens`
+                  ? gt`${{ share: formatPercent(merged.prompts > 0 ? model.prompts / merged.prompts : 0, undefined, locale) }} of turns · ${{ tokens: formatTokens(model.totalTokens) }} tokens`
                   : metric === "tokens"
                     ? isModelCostUnknown(model)
                       ? gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · no known rates`
@@ -964,7 +964,7 @@ function ModelsSection(props: {
             </View>
             <Text className="text-base tabular-nums text-foreground">
               {metric === "turns"
-                ? formatCount(model.records, locale)
+                ? formatCount(model.prompts, locale)
                 : metric === "tokens"
                   ? formatTokens(model.totalTokens)
                   : isModelCostUnknown(model)

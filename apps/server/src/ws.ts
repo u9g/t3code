@@ -3505,6 +3505,7 @@ const layerWsRpc = (
         const issues = yield* IssueService.IssueService;
         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
         const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
+        const sourceControlDrivers = yield* SourceControlBuiltInDrivers.SourceControlDrivers;
         const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
         const pullRequestSync = yield* PullRequestSyncReactor.PullRequestSyncReactor;
         const deviceService = yield* DeviceService.DeviceService;
@@ -4573,6 +4574,10 @@ const layerWsRpc = (
             withPullRequestViewer(input, openedPullRequestRead(pullRequests.detail(input))),
           [WS_METHODS.pullRequestsPreview]: (input) =>
             withPullRequestViewer(input, pullRequests.preview(input)),
+          [WS_METHODS.pullRequestsGitHubLinkPreview]: (input) =>
+            sourceControlDrivers.get("github").pipe(
+              Effect.flatMap((github) => github?.linkPreview?.(input.url) ?? Effect.succeed(null)),
+            ),
           [WS_METHODS.pullRequestsChecks]: (input) =>
             withPullRequestViewer(input, pullRequests.checks(input)),
           [WS_METHODS.pullRequestsActivity]: (input) =>

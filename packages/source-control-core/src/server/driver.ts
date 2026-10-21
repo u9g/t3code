@@ -1,4 +1,5 @@
 import type {
+  GitHubLinkPreview,
   SourceControlAppAccess,
   SourceControlProviderKind,
   SourceControlSignInError,
@@ -84,6 +85,8 @@ export interface SourceControlDriverInstance {
   readonly agentEnvironment?: (
     cwd: string,
   ) => Effect.Effect<Readonly<Record<string, Redacted.Redacted<string>>>>;
+  /** What a hover card shows for a link into this host; null when the link has no preview. */
+  readonly linkPreview?: (url: string) => Effect.Effect<GitHubLinkPreview | null>;
 }
 
 /** What the server gives every driver. A driver builds anything else it needs itself. */

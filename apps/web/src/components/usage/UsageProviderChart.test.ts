@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { buildChart, buildPeriodColumns } from "./UsageProviderChart";
+
+describe("buildPeriodColumns", () => {
+  const days = ["2026-08-01", "2026-08-02", "2026-08-03"];
+  const byDay = new Map([
+    [
+      "2026-08-01",
+      {
+        day: "2026-08-01",
+        costUsd: 42,
+        totalTokens: 420,
+        prompts: 0,
+        scheduledPrompts: 0,
+        byProvider: new Map([
+          ["codex" as const, { costUsd: 10, totalTokens: 100, prompts: 0, scheduledPrompts: 0 }],
+          ["claude" as const, { costUsd: 20, totalTokens: 200, prompts: 9, scheduledPrompts: 4 }],
+          ["pi" as const, { costUsd: 5, totalTokens: 50, prompts: 0, scheduledPrompts: 0 }],
+          ["muse" as const, { costUsd: 7, totalTokens: 70, prompts: 0, scheduledPrompts: 0 }],
+        ]),
+      },
+    ],
+    [
+      "2026-08-03",
+      {
+        day: "2026-08-03",
+        costUsd: 5,
+        totalTokens: 50,
+        prompts: 0,
+        scheduledPrompts: 0,
+        byProvider: new Map([
+          ["claude" as const, { costUsd: 5, totalTokens: 50, prompts: 0, scheduledPrompts: 0 }],
+        ]),
+      },
+    ],
+  ]);
+
+  it("moves scheduled turns from their provider into their own series", () => {
+    const [first] = buildPeriodColumns(days, byDay, "turns");
+
+    expect(first?.bands.find((band) => band.provider === "claude")?.value).toBe(5);
+    expect(first?.scheduled).toBe(4);
+    expect(first?.total).toBe(9);
+  });
+});
+
+describe("buildChart", () => {
+  const byDay = new Map([
+    [
+      "2026-08-01",
+      {
+        day: "2026-08-01",
+        costUsd: 2,
+        totalTokens: 2,
+        byProvider: new Map([["claude" as const, { costUsd: 2, totalTokens: 2 }]]),
+      },
+    ],
+  ]);
+
+  it("keeps token ticks on whole counts for low-volume periods", () => {
+    const tokens = buildChart(["2026-08-01"], byDay, "tokens", ["claude"], new Set());
+    const cost = buildChart(["2026-08-01"], byDay, "cost", ["claude"], new Set());
+
+    expect(tokens.scale.ticks).toEqual([0, 1, 2]);
+    expect(cost.scale.ticks).toEqual([0, 0.5, 1, 1.5, 2]);
+  });
+
+  it("keeps cost ticks on whole cents so labels stay distinct", () => {
+    const oneCentDay = new Map([
+      [
+        "2026-08-01",
+        {
+          day: "2026-08-01",
+          costUsd: 0.01,
+          totalTokens: 10,
+          byProvider: new Map([["claude" as const, { costUsd: 0.01, totalTokens: 10 }]]),
+        },
+      ],
+    ]);
+    const { scale } = buildChart(["2026-08-01"], oneCentDay, "cost", ["claude"], new Set());
+
+    expect(scale.ticks).toEqual([0, 0.01]);
+  });
+});

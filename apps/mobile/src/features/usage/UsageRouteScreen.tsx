@@ -178,6 +178,7 @@ function UsageScreen(props: {
         costUsd: hour.costUsd,
         totalTokens: hour.totalTokens,
         prompts: hour.prompts,
+        scheduledPrompts: hour.scheduledPrompts,
         byProvider: hour.byProvider,
       }))
     : merged.daily;
@@ -579,7 +580,15 @@ function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: Us
       <Text className="text-sm text-foreground-muted">
         {metric === "cost"
           ? gt`* if billed at full API rate`
-          : gt`${plural(
+          : metric === "turns"
+            ? gt`${plural(
+                { count: merged.sessions },
+                {
+                  one: part`${{ scheduled: formatCount(merged.scheduledPrompts, locale) }} scheduled · across ${{ sessions: formatCount(merged.sessions) }} session`,
+                  other: part`${{ scheduled: formatCount(merged.scheduledPrompts, locale) }} scheduled · across ${{ sessions: formatCount(merged.sessions) }} sessions`,
+                },
+              )}`
+            : gt`${plural(
               { count: merged.sessions },
               {
                 one: part`Across ${{ sessions: formatCount(merged.sessions, locale) }} session`,
@@ -679,7 +688,7 @@ function ProviderSection(props: {
                   )}`
                 : metric === "tokens"
                   ? gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(provider.costUsd, locale) }}`
-                  : gt`${{ share: formatPercent(share, undefined, locale) }} of turns · ${{ tokens: formatTokens(provider.totalTokens) }} tokens`}
+                  : gt`${{ share: formatPercent(share, undefined, locale) }} of turns · ${{ scheduled: formatCount(provider.scheduledPrompts, locale) }} scheduled · ${{ tokens: formatTokens(provider.totalTokens) }} tokens`}
             </Text>
           </View>
         );
@@ -940,7 +949,7 @@ function ModelsSection(props: {
               </Text>
               <Text className="text-sm text-foreground-muted">
                 {metric === "turns"
-                  ? gt`${{ share: formatPercent(merged.prompts > 0 ? model.prompts / merged.prompts : 0, undefined, locale) }} of turns · ${{ tokens: formatTokens(model.totalTokens) }} tokens`
+                  ? gt`${{ share: formatPercent(merged.prompts > 0 ? model.prompts / merged.prompts : 0, undefined, locale) }} of turns · ${{ scheduled: formatCount(model.scheduledPrompts, locale) }} scheduled`
                   : metric === "tokens"
                     ? isModelCostUnknown(model)
                       ? gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · no known rates`

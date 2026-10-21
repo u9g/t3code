@@ -65,6 +65,7 @@ type UsageView = UsageChartMetric | "limits";
 const VIEW_OPTIONS = [
   { value: "cost", label: msg({ context: "usage view tab" })`Cost` },
   { value: "tokens", label: msg({ context: "usage view tab" })`Tokens` },
+  { value: "turns", label: msg({ context: "usage view tab" })`Turns` },
   { value: "limits", label: msg({ context: "usage view tab, subscription limits" })`Limits` },
 ] as const satisfies readonly { value: UsageView; label: string | Msg }[];
 
@@ -186,6 +187,7 @@ function UsageScreen(props: {
         day: hour.hourStart,
         costUsd: hour.costUsd,
         totalTokens: hour.totalTokens,
+        records: hour.records,
         byProvider: hour.byProvider,
       }))
     : merged.daily;
@@ -193,7 +195,7 @@ function UsageScreen(props: {
   const [refreshingUsage, setRefreshingUsage] = useState(false);
   const refreshingRef = useRef(false);
   const showingLimits = view === "limits";
-  const metric: UsageChartMetric = view === "tokens" ? "tokens" : "cost";
+  const metric: UsageChartMetric = view === "limits" ? "cost" : view;
   const progress = usageProgress(
     selectedEnvironments,
     {
@@ -402,10 +404,14 @@ function UsageScreen(props: {
                                   isPast24Hours
                                     ? metric === "cost"
                                       ? gt`Hourly cost`
-                                      : gt`Hourly processed tokens`
+                                      : metric === "tokens"
+                                        ? gt`Hourly processed tokens`
+                                        : gt`Hourly turns`
                                     : metric === "cost"
                                       ? gt`Daily cost`
-                                      : gt`Daily processed tokens`
+                                      : metric === "tokens"
+                                        ? gt`Daily processed tokens`
+                                        : gt`Daily turns`
                                 }
                               />
                             </View>
@@ -568,12 +574,18 @@ function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: Us
   return (
     <View className="gap-0.5">
       <Text className="text-sm text-foreground-muted">
-        {metric === "cost" ? gt`Raw token cost` : gt`Processed tokens`}
+        {metric === "cost"
+          ? gt`Raw token cost`
+          : metric === "tokens"
+            ? gt`Processed tokens`
+            : gt`Turns`}
       </Text>
       <Text className="text-4xl font-t3-bold tabular-nums text-foreground">
         {metric === "cost"
           ? `${formatUsd(merged.costUsd, locale)}*`
-          : formatTokens(merged.totalTokens, locale)}
+          : metric === "tokens"
+            ? formatTokens(merged.totalTokens, locale)
+            : formatCount(merged.records, locale)}
       </Text>
       <Text className="text-sm text-foreground-muted">
         {metric === "cost"
@@ -604,13 +616,24 @@ function ProviderSection(props: {
 
   // Hermes lacks toSorted.
   const ordered = [...merged.providers].sort((a, b) =>
-    metric === "cost" ? b.costUsd - a.costUsd : b.totalTokens - a.totalTokens,
+    metric === "cost"
+      ? b.costUsd - a.costUsd
+      : metric === "tokens"
+        ? b.totalTokens - a.totalTokens
+        : b.records - a.records,
   );
 
   return (
     <SettingsSection title={gt`Providers`}>
       {ordered.map((provider, index) => {
-        const share = metric === "cost" ? provider.costShare : provider.tokenShare;
+        const share =
+          metric === "cost"
+            ? provider.costShare
+            : metric === "tokens"
+              ? provider.tokenShare
+              : merged.records > 0
+                ? provider.records / merged.records
+                : 0;
         return (
           <View
             key={provider.provider}
@@ -642,7 +665,9 @@ function ProviderSection(props: {
               >
                 {metric === "cost"
                   ? formatUsd(provider.costUsd, locale)
-                  : formatTokens(provider.totalTokens, locale)}
+                  : metric === "tokens"
+                    ? formatTokens(provider.totalTokens, locale)
+                    : formatCount(provider.records, locale)}
               </Text>
             </View>
             {props.compact ? null : (
@@ -663,7 +688,9 @@ function ProviderSection(props: {
                       other: "tokens",
                     },
                   )}`
-                : gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(provider.costUsd, locale) }}`}
+                : metric === "tokens"
+                  ? gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(provider.costUsd, locale) }}`
+                  : gt`${{ share: formatPercent(share, undefined, locale) }} of turns · ${{ tokens: formatTokens(provider.totalTokens, locale) }} tokens`}
             </Text>
           </View>
         );
@@ -896,7 +923,9 @@ function ModelsSection(props: {
   const ordered = [...merged.models].sort((a, b) =>
     metric === "cost"
       ? b.costUsd - a.costUsd || b.totalTokens - a.totalTokens
-      : b.totalTokens - a.totalTokens || b.costUsd - a.costUsd,
+      : metric === "tokens"
+        ? b.totalTokens - a.totalTokens || b.costUsd - a.costUsd
+        : b.records - a.records,
   );
 
   return (
@@ -921,33 +950,37 @@ function ModelsSection(props: {
                 {model.model}
               </Text>
               <Text className="text-sm text-foreground-muted">
-                {metric === "tokens"
-                  ? isModelCostUnknown(model)
-                    ? gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · no known rates`
-                    : gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · ${{ cost: formatUsd(model.costUsd, locale) }}`
-                  : isModelCostUnknown(model)
-                    ? gt`no known rates · ${{ tokens: formatTokens(model.totalTokens, locale) }} ${plural(
-                        { n: Math.round(model.totalTokens) },
-                        {
-                          one: "token",
-                          other: "tokens",
-                        },
-                      )}`
-                    : gt`${{ share: formatPercent(model.costShare, undefined, locale) }} of cost · ${{ tokens: formatTokens(model.totalTokens, locale) }} ${plural(
-                        { n: Math.round(model.totalTokens) },
-                        {
-                          one: "token",
-                          other: "tokens",
-                        },
-                      )}`}
+                {metric === "turns"
+                  ? gt`${{ share: formatPercent(merged.records > 0 ? model.records / merged.records : 0, undefined, locale) }} of turns · ${{ tokens: formatTokens(model.totalTokens, locale) }} tokens`
+                  : metric === "tokens"
+                    ? isModelCostUnknown(model)
+                      ? gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · no known rates`
+                      : gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · ${{ cost: formatUsd(model.costUsd, locale) }}`
+                    : isModelCostUnknown(model)
+                      ? gt`no known rates · ${{ tokens: formatTokens(model.totalTokens, locale) }} ${plural(
+                          { n: Math.round(model.totalTokens) },
+                          {
+                            one: "token",
+                            other: "tokens",
+                          },
+                        )}`
+                      : gt`${{ share: formatPercent(model.costShare, undefined, locale) }} of cost · ${{ tokens: formatTokens(model.totalTokens, locale) }} ${plural(
+                          { n: Math.round(model.totalTokens) },
+                          {
+                            one: "token",
+                            other: "tokens",
+                          },
+                        )}`}
               </Text>
             </View>
             <Text className="text-base tabular-nums text-foreground">
-              {metric === "tokens"
-                ? formatTokens(model.totalTokens, locale)
-                : isModelCostUnknown(model)
-                  ? gt({ context: "model with no known price" })`Unpriced`
-                  : formatUsd(model.costUsd, locale)}
+              {metric === "turns"
+                ? formatCount(model.records, locale)
+                : metric === "tokens"
+                  ? formatTokens(model.totalTokens, locale)
+                  : isModelCostUnknown(model)
+                    ? gt({ context: "model with no known price" })`Unpriced`
+                    : formatUsd(model.costUsd, locale)}
             </Text>
           </View>
         ))}

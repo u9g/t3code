@@ -693,7 +693,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   } = input;
   const preciseNow = new Date().toISOString();
   const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
-  const isAutomated = (thread: EnvironmentThreadShell) => thread.source.activeRunAutomated === true;
+  const isAutomated = (thread: EnvironmentThreadShell) => thread.source.latestRunAutomated === true;
   // Availability gates dragging only; sorting stays consistent across clients.
   const partition = partitionThreadList({
     threads,

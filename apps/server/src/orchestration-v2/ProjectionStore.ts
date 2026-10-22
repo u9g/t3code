@@ -1970,6 +1970,7 @@ type ShellThreadRow = {
   readonly active_run_id: string | null;
   readonly active_run_status: string | null;
   readonly handoff_blocked: number;
+  readonly active_run_automated: number;
   readonly activity_run_status: string | null;
   readonly activity_run_started_at: string | null;
   readonly runless_work_status: string | null;
@@ -2855,6 +2856,12 @@ export function threadShellFromProjection(
     latestRunPermissionDenied:
       latestRun?.status === "completed" && latestRun.permissionDenied === true,
     activeRunId: activeRun?.id ?? null,
+    activeRunAutomated:
+      activeRun !== null &&
+      projection.messages.some(
+        (message) =>
+          message.id === activeRun.userMessageId && message.scheduledTaskId !== undefined,
+      ),
     blockedOnThreadWait: deriveBlockedOnThreadWait({ activeRun, turnItems: projection.turnItems }),
     // Every run, silent and held ones too, as ThreadHandoff.start checks them.
     ...(projection.runs.some((run) =>
@@ -3068,6 +3075,7 @@ type ShellThreadState = {
   readonly latestRunQuiet: boolean;
   readonly latestRunPermissionDenied: boolean;
   readonly activeRunId: RunId | null;
+  readonly activeRunAutomated: boolean;
   readonly blockedOnThreadWait: boolean;
   readonly handoffBlocked: boolean;
   readonly activityRunStatus: ShellActivityRunStatus | null;
@@ -3166,6 +3174,7 @@ function shellFromState(input: {
     latestRunQuiet: input.state.latestRunQuiet,
     latestRunPermissionDenied: input.state.latestRunPermissionDenied,
     activeRunId: input.state.activeRunId,
+    activeRunAutomated: input.state.activeRunAutomated,
     blockedOnThreadWait: input.state.blockedOnThreadWait,
     ...(input.state.handoffBlocked ? { handoffBlocked: true as const } : {}),
     activityRunStatus: input.state.activityRunStatus,
@@ -14183,6 +14192,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               ${permissionDeniedShellRun("presented")} AS latest_run_permission_denied,
               active.run_id AS active_run_id,
               active.status AS active_run_status,
+              EXISTS (
+                SELECT 1 FROM orchestration_v2_projection_messages message
+                WHERE message.message_id = json_extract(active.payload_json, '$.userMessageId')
+                  AND json_extract(message.payload_json, '$.scheduledTaskId') IS NOT NULL
+              ) AS active_run_automated,
               -- Mirrors ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES over every run, held ones too.
               EXISTS (
                 SELECT 1 FROM orchestration_v2_projection_runs r
@@ -15198,6 +15212,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           latestRunQuiet,
           latestRunPermissionDenied,
           activeRunId: row.active_run_id === null ? null : RunId.make(row.active_run_id),
+          activeRunAutomated: row.active_run_automated === 1,
           blockedOnThreadWait: deriveBlockedOnThreadWait({
             activeRun:
               row.active_run_id === null || row.active_run_status !== "running"

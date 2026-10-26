@@ -52,3 +52,15 @@ t3 thread list
 - `configure` changes the next turn's model. Wait for idle before switching providers.
 - `send` answers a pending question. Use `--fresh` for a new session after answering. Literal `/clear` here sends text.
 - Use `t3 thread unsettle` or send a message to reopen.
+
+To give one thread's agent tools of your own, pass `--mcp-config` with HTTP MCP
+servers in Claude Code's format, as JSON or a path to a JSON file:
+
+```sh
+t3 thread start . "Fix the flaky test" --provider claudeAgent --model claude-opus-5-5 \
+  --mcp-config '{"mcpServers":{"review":{"type":"http","url":"http://127.0.0.1:7341/mcp","headers":{"Authorization":"Bearer …"}}}}'
+```
+
+Every session of that thread gets the servers. Their tools run without asking.
+Only Claude threads take them: a thread with servers will not run on another
+provider. Header values stay on this machine and never appear in the app.

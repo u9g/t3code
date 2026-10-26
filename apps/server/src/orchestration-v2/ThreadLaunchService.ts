@@ -29,6 +29,7 @@ import type {
   OrchestrationV2ThreadLaunchInput,
   ThreadGroup,
 } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadMcpServers as ThreadMcpServersSchema } from "@t3tools/contracts/orchestratorMcp";
 import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import {
@@ -84,6 +85,7 @@ import * as ThreadManagement from "./ThreadManagementService.ts";
 import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
 import { withWorkspaceLease } from "../workspace/workspaceLease.ts";
+import * as ThreadMcpServers from "./ThreadMcpServers.ts";
 
 // The agent waits for its branch name; a rate-limited provider would hold it for minutes.
 const BRANCH_NAME_TIMEOUT = "20 seconds";
@@ -139,6 +141,7 @@ export interface ThreadLaunchInput {
   readonly captain?: boolean;
   readonly workspaceStrategy: ThreadLaunchWorkspaceStrategy;
   readonly initialMessage?: ThreadLaunchInitialMessage;
+  readonly mcpServers?: ThreadMcpServersSchema;
   readonly importedNativeThread?: {
     readonly ref: {
       readonly driver: ProviderDriverKind;
@@ -416,6 +419,7 @@ const make = Effect.gen(function* () {
     strategy.type === "root" && strategy.branch === undefined
       ? git.currentBranch(workspaceRoot).pipe(Effect.orElseSucceed(() => null))
       : Effect.succeed(strategy.branch ?? null);
+  const threadMcpServers = yield* ThreadMcpServers.ThreadMcpServers;
   const preparationScope = yield* Scope.make("sequential");
   const scheduledLaunches = yield* Ref.make<ReadonlySet<CommandId>>(new Set());
   let shuttingDown = false;
@@ -1782,6 +1786,16 @@ const make = Effect.gen(function* () {
                 : { outputSchema: input.initialMessage.outputSchema }),
               ...(input.generateTitle === true ? { titleSeed: input.title } : {}),
             };
+      // Saved before the thread exists, so no session of it can start without them.
+      if (
+        input.mcpServers !== undefined &&
+        input.reuseExistingThread !== true &&
+        Option.isNone(launchReceipt)
+      ) {
+        yield* threadMcpServers
+          .save(candidateThreadId, input.mcpServers)
+          .pipe(Effect.mapError(mapError(input, "create-thread", candidateThreadId)));
+      }
       const claimDispatch =
         input.reuseExistingThread === true
           ? threads.dispatch({

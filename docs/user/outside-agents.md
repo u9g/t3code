@@ -64,3 +64,15 @@ t3 thread list
 - `t3 thread list` shows a thread that asked a question as `needs input`. `t3 thread send` answers that question instead of queuing a new turn. With `--fresh` it exits with an error until the question is answered.
 - `t3 thread settle` moves a finished thread out of the active list, as Settle does in the app. A new message brings it back, or run `t3 thread unsettle`.
 - `t3 thread show --json` gives each message `createdBy` (`user`, `agent`, or `system`), `creationSource`, and `senderThreadId`. `creationSource` records how the message reached the thread (`web`, `mobile`, `mcp`, `provider`, or `server`). For messages sent from the composer, the web and desktop apps use `web` and the mobile app uses `mobile`. The Nitro mobile trial uses `mobile` for new chats and `web` for follow-ups. `mcp` covers sends from another thread, an outside agent, or a `t3 thread` command. A person's answer to an agent's question can have `creationSource` set to `server`. A `null` `createdBy` or `creationSource` means that detail is unknown. A `null` `senderThreadId` means no thread on this machine is recorded as the sender. A sender on a linked machine is not shown.
+
+To give one thread's agent tools of your own, pass `--mcp-config` with HTTP MCP
+servers in Claude Code's format, as JSON or a path to a JSON file:
+
+```sh
+t3 thread start . "Fix the flaky test" --provider claudeAgent --model claude-opus-5-5 \
+  --mcp-config '{"mcpServers":{"review":{"type":"http","url":"http://127.0.0.1:7341/mcp","headers":{"Authorization":"Bearer …"}}}}'
+```
+
+Every session of that thread gets the servers. Their tools run without asking.
+Only Claude threads take them: a thread with servers will not run on another
+provider. Header values stay on this machine and never appear in the app.

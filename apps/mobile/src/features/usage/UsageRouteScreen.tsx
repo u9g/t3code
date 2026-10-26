@@ -189,6 +189,7 @@ function UsageScreen(props: {
         totalTokens: hour.totalTokens,
         prompts: hour.prompts,
         scheduledPrompts: hour.scheduledPrompts,
+        delegatedPrompts: hour.delegatedPrompts,
         byProvider: hour.byProvider,
       }))
     : merged.daily;
@@ -595,8 +596,8 @@ function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: Us
             ? gt`${plural(
                 { count: merged.sessions },
                 {
-                  one: part`${{ scheduled: formatCount(merged.scheduledPrompts, locale) }} scheduled · across ${{ sessions: formatCount(merged.sessions) }} session`,
-                  other: part`${{ scheduled: formatCount(merged.scheduledPrompts, locale) }} scheduled · across ${{ sessions: formatCount(merged.sessions) }} sessions`,
+                  one: part`${{ scheduled: formatCount(merged.scheduledPrompts, locale) }} scheduled · ${{ delegated: formatCount(merged.delegatedPrompts, locale) }} delegated · across ${{ sessions: formatCount(merged.sessions, locale) }} session`,
+                  other: part`${{ scheduled: formatCount(merged.scheduledPrompts, locale) }} scheduled · ${{ delegated: formatCount(merged.delegatedPrompts, locale) }} delegated · across ${{ sessions: formatCount(merged.sessions, locale) }} sessions`,
                 },
               )}`
             : gt`${plural(
@@ -699,7 +700,7 @@ function ProviderSection(props: {
                   )}`
                 : metric === "tokens"
                   ? gt`${{ share: formatPercent(share, undefined, locale) }} of tokens · ${{ cost: formatUsd(provider.costUsd, locale) }}`
-                  : gt`${{ share: formatPercent(share, undefined, locale) }} of turns · ${{ scheduled: formatCount(provider.scheduledPrompts, locale) }} scheduled · ${{ tokens: formatTokens(provider.totalTokens, locale) }} tokens`}
+                  : gt`${{ share: formatPercent(share, undefined, locale) }} of turns · ${{ scheduled: formatCount(provider.scheduledPrompts, locale) }} scheduled · ${{ delegated: formatCount(provider.delegatedPrompts, locale) }} delegated · ${{ tokens: formatTokens(provider.totalTokens, locale) }} tokens`}
             </Text>
           </View>
         );
@@ -960,7 +961,7 @@ function ModelsSection(props: {
               </Text>
               <Text className="text-sm text-foreground-muted">
                 {metric === "turns"
-                  ? gt`${{ share: formatPercent(merged.prompts > 0 ? model.prompts / merged.prompts : 0, undefined, locale) }} of turns · ${{ scheduled: formatCount(model.scheduledPrompts, locale) }} scheduled`
+                  ? gt`${{ share: formatPercent(merged.prompts > 0 ? model.prompts / merged.prompts : 0, undefined, locale) }} of turns · ${{ scheduled: formatCount(model.scheduledPrompts, locale) }} scheduled · ${{ delegated: formatCount(model.delegatedPrompts, locale) }} delegated`
                   : metric === "tokens"
                     ? isModelCostUnknown(model)
                       ? gt`${{ share: formatPercent(model.tokenShare, undefined, locale) }} of tokens · no known rates`

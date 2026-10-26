@@ -34,6 +34,7 @@ import {
   OrchestrationV2Subagent,
   OrchestrationV2TurnItem,
 } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadMcpServers } from "@t3tools/contracts/orchestratorMcp";
 import { ProviderMcpSignInError } from "@t3tools/contracts/provider";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
@@ -713,6 +714,8 @@ export interface ProviderAdapterTurnInput {
     readonly threadId: ThreadId;
     readonly providerThreadId: ProviderThreadId;
   }) => Effect.Effect<number>;
+  /** Servers the thread was started with, beside T3 Code's own. Only Claude adapters take them. */
+  readonly mcpServers?: ThreadMcpServers;
 }
 
 export type ProviderAdapterResumeTurnInput = Omit<

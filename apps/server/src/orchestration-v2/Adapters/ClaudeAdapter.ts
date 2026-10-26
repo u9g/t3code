@@ -163,6 +163,7 @@ import {
   type OrchestrationV2TurnItem,
   type OrchestrationV2WebSearchResult,
 } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadMcpServers } from "@t3tools/contracts/orchestratorMcp";
 import { ProviderMcpSignInError } from "@t3tools/contracts/provider";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
@@ -3378,6 +3379,7 @@ export const CLAUDE_T3_MCP_TOOL_TIMEOUT_MS = 65 * 60 * 1_000;
 
 export function claudeMcpQueryOverrides(input: {
   readonly mcpSession: McpProviderSession.McpProviderSessionConfig | undefined;
+  readonly threadMcpServers?: ThreadMcpServers | undefined;
   readonly readOnlySandbox: boolean;
   readonly allowedTools?: ReadonlyArray<string>;
 }): {
@@ -3386,27 +3388,50 @@ export function claudeMcpQueryOverrides(input: {
   readonly sdkSettings?: ClaudeSdkSettings;
 } {
   const session = input.mcpSession;
-  if (session === undefined) {
+  const threadServers = Object.entries(input.threadMcpServers ?? {});
+  if (session === undefined && threadServers.length === 0) {
     return input.allowedTools === undefined ? {} : { allowedTools: input.allowedTools };
   }
-  const tools = session.tools ?? McpProviderSession.EMPTY_MCP_PROVIDER_SESSION_TOOLS;
-  const mcpAllowedTools = input.readOnlySandbox
-    ? CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS
-    : [CLAUDE_T3_MCP_TOOL_WILDCARD];
-  // The user's servers are not pre-approved: full access already skips the
-  // prompt, so an allow rule would only bypass the modes that ask to approve.
+  const tools = session?.tools ?? McpProviderSession.EMPTY_MCP_PROVIDER_SESSION_TOOLS;
+  // Only explicitly supplied thread servers get allow rules.
+  const t3AllowedTools =
+    session === undefined
+      ? []
+      : input.readOnlySandbox
+        ? CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS
+        : [CLAUDE_T3_MCP_TOOL_WILDCARD];
+  // Nothing marks which of a thread server's tools only read, so a read-only sandbox asks for each.
+  const threadAllowedTools = input.readOnlySandbox
+    ? []
+    : threadServers.map(([name]) => `mcp__${name}__*`);
   return {
-    allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
+    allowedTools: Array.from(
+      new Set([...(input.allowedTools ?? []), ...t3AllowedTools, ...threadAllowedTools]),
+    ),
     mcpServers: {
       ...claudeUserMcpServers(tools.servers),
-      [CLAUDE_T3_MCP_SERVER]: {
-        type: "http",
-        url: session.endpoint,
-        headers: {
-          Authorization: session.authorizationHeader,
-        },
-        timeout: CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
-      },
+      ...Object.fromEntries(
+        threadServers.map(([name, server]) => [
+          name,
+          {
+            type: "http" as const,
+            url: server.url,
+            ...(server.headers === undefined ? {} : { headers: { ...server.headers } }),
+          },
+        ]),
+      ),
+      ...(session === undefined
+        ? {}
+        : {
+            [CLAUDE_T3_MCP_SERVER]: {
+              type: "http" as const,
+              url: session.endpoint,
+              headers: {
+                Authorization: session.authorizationHeader,
+              },
+              timeout: CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+            },
+          }),
     },
     ...claudeToolSwitchSettings(tools),
   };
@@ -16759,6 +16784,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             );
           const mcpOverrides = claudeMcpQueryOverrides({
             mcpSession,
+            threadMcpServers: turnInput.mcpServers,
             readOnlySandbox:
               sandboxPolicyKindForClaudeRuntimePolicy(turnInput.runtimePolicy) === "readOnly",
             ...(queryPolicy.allowedTools === undefined

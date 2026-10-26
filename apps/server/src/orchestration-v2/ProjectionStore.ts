@@ -2856,12 +2856,7 @@ export function threadShellFromProjection(
     latestRunPermissionDenied:
       latestRun?.status === "completed" && latestRun.permissionDenied === true,
     activeRunId: activeRun?.id ?? null,
-    latestRunAutomated:
-      latestRun != null &&
-      projection.messages.some(
-        (message) =>
-          message.id === latestRun.userMessageId && message.scheduledTaskId !== undefined,
-      ),
+    latestRunAutomated: latestRun != null && isAutomatedRunForShell(latestRun, projection),
     blockedOnThreadWait: deriveBlockedOnThreadWait({ activeRun, turnItems: projection.turnItems }),
     // Every run, silent and held ones too, as ThreadHandoff.start checks them.
     ...(projection.runs.some((run) =>
@@ -3048,6 +3043,15 @@ const quietRunFromToolsJson = (json: string | null) =>
           Effect.map((tools) => !tools.some(isToolReply)),
           Effect.orElseSucceed(() => false),
         );
+
+function isAutomatedRunForShell(
+  run: OrchestrationV2ThreadProjection["runs"][number],
+  projection: Pick<OrchestrationV2ThreadProjection, "messages">,
+): boolean {
+  return projection.messages.some(
+    (message) => message.id === run.userMessageId && message.scheduledTaskId !== undefined,
+  );
+}
 
 function isInterruptibleRunForShell(run: OrchestrationV2ThreadProjection["runs"][number]): boolean {
   return run.status === "preparing" || run.status === "starting" || run.status === "running";
@@ -14151,6 +14155,16 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         AND link.type = 'link_request' AND link.status = 'waiting'
     ) THEN ${latestUserAuthoredMessageAt} END`;
 
+    // Mirrors isAutomatedRunForShell.
+    const isAutomatedShellRun = (alias: string) => {
+      const run = sql.literal(alias);
+      return sql`EXISTS (
+        SELECT 1 FROM orchestration_v2_projection_messages message
+        WHERE message.message_id = json_extract(${run}.payload_json, '$.userMessageId')
+          AND json_extract(message.payload_json, '$.scheduledTaskId') IS NOT NULL
+      )`;
+    };
+
     const selectShellThreadRows = (
       threadId?: ThreadId,
       {
@@ -14192,11 +14206,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               ${permissionDeniedShellRun("presented")} AS latest_run_permission_denied,
               active.run_id AS active_run_id,
               active.status AS active_run_status,
-              EXISTS (
-                SELECT 1 FROM orchestration_v2_projection_messages message
-                WHERE message.message_id = json_extract(presented.payload_json, '$.userMessageId')
-                  AND json_extract(message.payload_json, '$.scheduledTaskId') IS NOT NULL
-              ) AS latest_run_automated,
+              ${isAutomatedShellRun("presented")} AS latest_run_automated,
               -- Mirrors ORCHESTRATION_V2_HANDOFF_BLOCKING_RUN_STATUSES over every run, held ones too.
               EXISTS (
                 SELECT 1 FROM orchestration_v2_projection_runs r

@@ -27,6 +27,7 @@ import {
 } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
+  type OrchestrationV2ConversationMessage,
   type OrchestrationV2DelegatedFrom,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2TurnItem,
@@ -36,6 +37,7 @@ import {
   isListedThreadLineage,
 } from "@t3tools/contracts/orchestrationV2";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as DateTime from "effect/DateTime";
@@ -9645,6 +9647,19 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           now,
         ),
       );
+      yield* store.apply(
+        messageUpdatedEvent(
+          "event:limit-shell:queued-message",
+          makeMessage(threadId, MessageId.make("message:limit-shell:queued"), now, {
+            role: "user",
+            creationSource: "server",
+            runId: queuedRunId,
+            nodeId: NodeId.make("node:limit-shell:queued"),
+            text: "Scheduled prompt",
+            scheduledTaskId: ScheduledTaskId.make("scheduled-task:limit-shell:queued"),
+          }),
+        ),
+      );
       yield* assertSummary("Plan limit reached.", "usage_limit");
       const queuedProjection = yield* store.getThreadProjection(threadId);
       const queuedMemoryShell = ProjectionStore.threadShellFromProjection(queuedProjection);
@@ -9655,6 +9670,52 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       assert.equal(queuedMemoryShell.latestRunId, original.id);
       assert.equal(queuedSqlShell.status, "failed");
       assert.equal(queuedSqlShell.latestRunId, original.id);
+      assert.isFalse(queuedMemoryShell.latestRunAutomated);
+      assert.isFalse(queuedSqlShell.latestRunAutomated);
+      const applyLimitMessage = (
+        id: string,
+        runId: RunId,
+        fields: Pick<
+          OrchestrationV2ConversationMessage,
+          "createdBy" | "creationSource" | "scheduledTaskId"
+        >,
+      ) =>
+        store.apply({
+          id: EventId.make(`event:limit-shell:automated:${id}`),
+          type: "message.updated",
+          threadId,
+          occurredAt: now,
+          payload: {
+            ...fields,
+            id: MessageId.make(id),
+            threadId,
+            runId,
+            nodeId: null,
+            role: "user",
+            text: "Prompt",
+            attachments: [],
+            streaming: false,
+            createdAt: now,
+            updatedAt: now,
+          },
+        });
+      yield* applyLimitMessage(original.userMessageId, original.id, {
+        createdBy: "user",
+        creationSource: "server",
+        scheduledTaskId: ScheduledTaskId.make("scheduled-task:limit-shell:original"),
+      });
+      yield* applyLimitMessage("message:limit-shell:queued", queuedRunId, {
+        createdBy: "user",
+        creationSource: "provider",
+      });
+      const automatedBlockerShells = [
+        ProjectionStore.threadShellFromProjection(yield* store.getThreadProjection(threadId)),
+        (yield* store.getShellSnapshot()).threads.find((row) => row.id === threadId)!,
+      ];
+      for (const shell of automatedBlockerShells) {
+        assert.equal(shell.latestRunId, original.id);
+        assert.isTrue(shell.latestRunAutomated);
+      }
       assert.equal(queuedProjection.runs.find((run) => run.id === queuedRunId)?.status, "queued");
       const cancelledRunId = RunId.make("run:limit-shell:cancelled-queued");
       yield* store.apply(

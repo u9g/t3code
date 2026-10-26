@@ -6,7 +6,7 @@ import {
   type UsageProviderKind,
   type UsageSummary,
 } from "@t3tools/contracts/usage";
-import { withoutUsageProviders } from "./usage.ts";
+import { keepUsage, withoutUsageProviders } from "./usage.ts";
 import { mergeUsage, type EnvironmentUsage, type MergedUsage } from "@t3tools/shared/usageMerge";
 
 /** One environment's answer for a usage window, as a usage page lists it. */
@@ -23,10 +23,10 @@ export interface EnvironmentUsageStatus {
   readonly summary: UsageSummary | null;
 }
 
-/** Adds up the environments that answered; `keepBucket` narrows each answer first. */
+/** Adds up the environments that answered; `keep` narrows each answer first. */
 export function mergeAnsweredUsage(
   environments: readonly EnvironmentUsageStatus[],
-  keepBucket?: (bucket: UsageBucket) => boolean,
+  keep?: (entry: Pick<UsageBucket, "provider" | "model">) => boolean,
 ): MergedUsage {
   const answered: EnvironmentUsage[] = environments.flatMap(({ environmentId, label, summary }) =>
     summary === null
@@ -35,10 +35,7 @@ export function mergeAnsweredUsage(
           {
             environmentId,
             label,
-            summary:
-              keepBucket === undefined
-                ? summary
-                : { ...summary, buckets: summary.buckets.filter(keepBucket) },
+            summary: keep === undefined ? summary : keepUsage(summary, keep),
           },
         ],
   );

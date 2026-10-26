@@ -3,6 +3,8 @@ import {
   UsageProviderKind,
   type UsageModelFilter,
   type UsageSummary,
+  type UsageBucket,
+  USAGE_SERVER_PROMPT_KINDS,
   type UsageSummaryInput,
 } from "@t3tools/contracts/usage";
 import * as Cause from "effect/Cause";
@@ -28,6 +30,22 @@ export function usageSummaryInput(
   return modelFilter === undefined ? input : { ...input, modelFilter };
 }
 
+/** Keeps the buckets and server prompts `keep` accepts, so both describe the same usage. */
+export function keepUsage(
+  summary: UsageSummary,
+  keep: (entry: Pick<UsageBucket, "provider" | "model">) => boolean,
+): UsageSummary {
+  const kept: { -readonly [Key in keyof UsageSummary]: UsageSummary[Key] } = {
+    ...summary,
+    buckets: summary.buckets.filter(keep),
+  };
+  for (const kind of USAGE_SERVER_PROMPT_KINDS) {
+    const prompts = summary[kind];
+    if (prompts !== undefined) kept[kind] = prompts.filter(keep);
+  }
+  return kept;
+}
+
 export function withoutUsageProviders<E extends { readonly summary: UsageSummary | null }>(
   environments: readonly E[],
   hiddenProviders: ReadonlySet<UsageProviderKind>,
@@ -39,10 +57,7 @@ export function withoutUsageProviders<E extends { readonly summary: UsageSummary
       : {
           ...environment,
           summary: {
-            ...environment.summary,
-            buckets: environment.summary.buckets.filter(
-              (bucket) => !hiddenProviders.has(bucket.provider),
-            ),
+            ...keepUsage(environment.summary, (entry) => !hiddenProviders.has(entry.provider)),
             sources: environment.summary.sources.filter(
               (source) => !hiddenProviders.has(source.fingerprint.provider),
             ),

@@ -6,6 +6,7 @@ import {
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { MAX_SOCKET_ACK_WINDOW } from "@t3tools/shared/socketFrameParts";
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
@@ -199,10 +200,14 @@ export const make = Effect.gen(function* () {
   const hostLibc = hostPlatform === "linux" ? yield* HostProcess.LinuxLibc : undefined;
   const environmentId = yield* identity.getEnvironmentId;
   const cwdBaseName = path.basename(serverConfig.cwd).trim();
+  const desktopVariant = yield* Config.String("T3CODE_DESKTOP_VARIANT").pipe(Config.option);
   // Host label and machine probes spawn OS commands; run them concurrently with startup and join on descriptor reads.
   const hostMetadataFiber = yield* Effect.all(
     {
-      label: resolveServerEnvironmentLabel({ cwdBaseName }),
+      label: resolveServerEnvironmentLabel({
+        cwdBaseName,
+        desktopVariant: Option.getOrUndefined(desktopVariant),
+      }),
       machine: detectServerEnvironmentMachineKind(),
     },
     { concurrency: "unbounded" },

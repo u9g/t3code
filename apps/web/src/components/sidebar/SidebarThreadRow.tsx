@@ -10,6 +10,7 @@ import { contextMenuSourceOf } from "../../contextMenuSource";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
+import { useSecretGatePromptThreadId } from "~/state/secretGate";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { useDraggable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
@@ -1148,6 +1149,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
   );
+  // This thread's agent is waiting on the secretgate Touch ID prompt on screen.
+  const awaitsTouchId = useSecretGatePromptThreadId(thread.environmentId) === thread.id;
   const { leaseLiveStatus: leased, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(
     props.isActive,
   );
@@ -1476,9 +1479,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       "rounded-lg bg-sidebar bg-linear-to-b ring-1 ring-inset ring-sidebar-foreground/10 hover:bg-sidebar",
     // Opaque, or the cards under it show through: row colors are translucent, so they tint this one.
     isCaptainCard &&
-      (props.isActive || isSelected
-        ? "from-sidebar-row-active to-sidebar-row-active"
-        : "from-sidebar-row-hover/70 to-sidebar-row-hover/70 hover:from-sidebar-row-hover hover:to-sidebar-row-hover"),
+      (awaitsTouchId
+        ? "from-info/14 to-info/14 ring-info/60 hover:from-info/20 hover:to-info/20"
+        : props.isActive || isSelected
+          ? "from-sidebar-row-active to-sidebar-row-active"
+          : "from-sidebar-row-hover/70 to-sidebar-row-hover/70 hover:from-sidebar-row-hover hover:to-sidebar-row-hover"),
+    !isCaptainCard &&
+      awaitsTouchId &&
+      "bg-info/14 text-sidebar-foreground ring-1 ring-inset ring-info/60 hover:bg-info/20",
     props.sortable?.isDragging &&
       "bg-sidebar bg-linear-to-b from-sidebar-row-active to-sidebar-row-active text-sidebar-foreground opacity-100 shadow-lg",
   );
@@ -2163,6 +2171,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     : "sidebar-row-slim"
               }
               aria-busy={isRegeneratingTitle || undefined}
+              data-secretgate-prompt={awaitsTouchId || undefined}
               className={cn(
                 rowSurfaceClassName,
                 outline && skipOffscreenClassName,
@@ -2416,6 +2425,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             aria-current={accessibility.current}
             data-testid="sidebar-row-card"
             aria-busy={isRegeneratingTitle || undefined}
+            data-secretgate-prompt={awaitsTouchId || undefined}
             className={rowSurfaceClassName}
             onClick={handleClick}
             onFocusCapture={prepareSnooze}

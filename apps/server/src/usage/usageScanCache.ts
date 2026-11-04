@@ -149,9 +149,10 @@ type SerializedRecord = readonly [
   speed: number,
   rateModelIndex?: number | null,
   unresolvedServiceTierTurnId?: string | null,
-  cacheCreation1hTokens?: number,
+  cacheCreation1hTokens?: number | null,
   prompts?: number | null,
-  modelCalls?: number,
+  generationMs?: number | null,
+  modelCalls?: number | null,
 ];
 
 interface SerializedFile {
@@ -171,6 +172,7 @@ interface SerializedFile {
 }
 
 interface SerializedCache {
+  readonly baseId?: string;
   readonly grokTurnFallback?: boolean;
   readonly piCacheWrite1h?: boolean;
   readonly codexRepeatedSnapshot?: boolean;
@@ -200,6 +202,15 @@ function intern(table: string[], index: Map<string, number>, value: string): num
   return next;
 }
 
+/** Optional trailing slots: drop unset ones at the end, null the gaps before a set one. */
+function trimTrailingUndefined<T extends readonly unknown[]>(
+  slots: T,
+): Partial<{ -readonly [K in keyof T]: Exclude<T[K], undefined> | null }> {
+  let end = slots.length;
+  while (end > 0 && slots[end - 1] === undefined) end--;
+  return slots.slice(0, end).map((slot) => slot ?? null) as never;
+}
+
 function serializeFile(
   entry: CachedFile,
   tables: InternTables,
@@ -221,24 +232,13 @@ function serializeFile(
     record.rateModel === undefined
       ? null
       : intern(tables.models, tables.modelIndex, record.rateModel),
-    ...(record.modelCalls !== undefined && record.modelCalls > 1
-      ? ([
-          record.unresolvedServiceTierTurnId ?? null,
-          record.cacheCreation1hTokens ?? 0,
-          record.prompts ?? null,
-          record.modelCalls,
-        ] as const)
-      : record.prompts !== undefined
-        ? ([
-            record.unresolvedServiceTierTurnId ?? null,
-            record.cacheCreation1hTokens ?? 0,
-            record.prompts,
-          ] as const)
-        : record.cacheCreation1hTokens !== undefined
-          ? ([record.unresolvedServiceTierTurnId ?? null, record.cacheCreation1hTokens] as const)
-          : record.unresolvedServiceTierTurnId !== undefined
-            ? ([record.unresolvedServiceTierTurnId] as const)
-            : ([] as const)),
+    ...trimTrailingUndefined([
+      record.unresolvedServiceTierTurnId,
+      record.cacheCreation1hTokens,
+      record.prompts,
+      record.generationMs,
+      record.modelCalls !== undefined && record.modelCalls > 1 ? record.modelCalls : undefined,
+    ] as const),
   ];
   // Only reference earlier files in this document. A .changes file must stand alone.
   const rows: (SerializedRecord | CopyRange)[] = [];
@@ -597,9 +597,13 @@ export function makeScanFileDecoder(
     const records: UsageRecord[] = [];
     const isClaude = provider === "claude";
     const isPi = provider === "pi";
-    const isLegacyGrok = provider === "grok" && version < 17;
-    // Upstream v18 used the fork's prompt slot for Grok model-call counts.
-    const grokV18 = version === 18 && provider === "grok";
+    const isLegacyGrok = provider === "grok" && version < 18;
+    // The fork's v20 predates upstream's snapshot/change journal, which supplies baseId.
+    const hasGenerationTiming = version >= 22 || (version === 20 && root.baseId === undefined);
+    // Upstream used slot 14 for Grok model calls. The fork used it for prompts.
+    const upstreamGrokCalls =
+      provider === "grok" && (version === 18 || version === 21 ||
+        (version === 20 && root.baseId !== undefined));
     const supportsUnresolvedTier = version >= 7;
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -636,9 +640,10 @@ export function makeScanFileDecoder(
       const speedIndex = row[10];
       const rateModelIndex = row[11];
       const unresolvedServiceTierTurnId = row[12];
-      const cacheCreation1h = row.length > 13 && row[13] !== undefined ? row[13] : 0;
-      const prompts = grokV18 ? undefined : (row[14] ?? undefined);
-      const modelCalls = (grokV18 ? row[14] : row[15]) ?? 1;
+      const cacheCreation1h = row[13] ?? 0;
+      const prompts = upstreamGrokCalls ? undefined : (row[14] ?? undefined);
+      const generationMs = hasGenerationTiming ? (row[15] ?? undefined) : undefined;
+      const modelCalls = (upstreamGrokCalls ? row[14] : row[hasGenerationTiming ? 16 : 15]) ?? 1;
 
       const speed = typeof speedIndex === "number" ? SPEEDS[speedIndex] : undefined;
       const model = typeof modelIndex === "number" ? models[modelIndex] : undefined;
@@ -656,6 +661,8 @@ export function makeScanFileDecoder(
         (rateModelIndex != null && rateModel === undefined) ||
         (prompts !== undefined &&
           (typeof prompts !== "number" || !Number.isSafeInteger(prompts) || prompts <= 0)) ||
+        (generationMs !== undefined &&
+          (typeof generationMs !== "number" || !Number.isFinite(generationMs) || generationMs <= 0)) ||
         typeof uncached !== "number" ||
         !Number.isFinite(uncached) ||
         typeof cached !== "number" ||
@@ -695,6 +702,7 @@ export function makeScanFileDecoder(
         speed: UsageSpeed;
         modelCalls?: number;
         prompts?: number;
+        generationMs?: number;
         unresolvedServiceTierTurnId?: string;
         dedupeKey: string | null;
       } = {
@@ -714,7 +722,7 @@ export function makeScanFileDecoder(
         dedupeKey:
           typeof dedupeKey !== "string"
             ? null
-            : // Saved copies of moved transcripts must still match the re-parsed v17 key.
+            : // Saved copies of moved transcripts must still match the re-parsed v18 key.
               isLegacyGrok &&
                 dedupeKey.endsWith(`:${model}`) &&
                 !dedupeKey.endsWith(`:${timestampMs}:${model}`)
@@ -725,6 +733,7 @@ export function makeScanFileDecoder(
       if (cacheCreation1h > 0) record.cacheCreation1hTokens = cacheCreation1h;
       if (calls > 1) record.modelCalls = calls;
       if (prompts !== undefined) record.prompts = prompts;
+      if (generationMs !== undefined) record.generationMs = generationMs;
       if (supportsUnresolvedTier && unresolvedServiceTierTurnId != null) {
         record.unresolvedServiceTierTurnId = unresolvedServiceTierTurnId;
       }
@@ -771,21 +780,20 @@ export function makeScanFileDecoder(
     ) {
       return;
     }
-    // Keep history for deleted rollouts, but re-parse incompatible reducer state: v13 1h cache
-    // writes, v14 Codex ledgers, v15 rewound Codex counters, v17 time-keyed Grok turns, v18 Grok
-    // modelCalls, v19 Claude thinking tokens, v21 Grok negative model costs, `grokTurnFallback`
-    // all-zero Grok model counts, `piCacheWrite1h` Pi one-hour cache writes.
+    // Earlier caches can lack prompt counts, generation times, or compatible reducer state.
+    // Keep their rows for deleted transcripts, but rebuild live ones from the source.
     const legacy =
       // Copilot used to skip compactions and saved no session state.
       (entry.p === "githubCopilot" && entry.cs == null) ||
-      (entry.p === "claude" && version < 19) ||
-      (entry.p === "grok" && (version < 21 || root.grokTurnFallback !== true)) ||
+      (version < 22 && (
+        entry.p === "claude" || entry.p === "codex" || entry.p === "pi" ||
+        entry.p === "grok" || entry.p === "cursor"
+      )) ||
+      (entry.p === "grok" && root.grokTurnFallback !== true) ||
       (entry.p === "pi" && root.piCacheWrite1h !== true) ||
-      (format.state !== undefined &&
-        (version < 6 ||
-          // A repeated Codex snapshot could drop requests without counting a skipped record.
-          (entry.p === "codex" &&
-            (root.codexRepeatedSnapshot !== true || version < 16 || version === 18))));
+      // A repeated Codex snapshot could drop requests without counting a skipped record.
+      (entry.p === "codex" && root.codexRepeatedSnapshot !== true) ||
+      (format.state !== undefined && version < 6);
     // A corrupt state disqualifies the entry: resuming with it would attach
     // appended usage to the wrong model or replay fork-copied history.
     if (!legacy && !isValidState.get(entry.p)?.(entry.cs)) return;
@@ -838,7 +846,11 @@ function makeStateValidators(
   );
 }
 
-/** Pass only newline-terminated records: an unterminated tail can still change, so the aggregator merges it per scan. */
+/**
+ * Pass only newline-terminated records: an unterminated tail can still change, so the aggregator merges it per scan.
+ * Merged copies keep the longer generation time: Claude writes each content block as it streams, so
+ * only the message's last block marks when its output ended.
+ */
 export function dedupeWithinFile(records: readonly UsageRecord[]): readonly UsageRecord[] {
   const kept: UsageRecord[] = [];
   const firstIndex = new Map<string, number>();

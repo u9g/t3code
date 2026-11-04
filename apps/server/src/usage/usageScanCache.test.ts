@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 
 import {
   decodeScanCache,
+  dedupeWithinFile,
   makeScanCacheReader,
   makeScanCacheWriter,
   scanCacheBase,
@@ -62,6 +63,18 @@ function cacheWith(entries: readonly [string, number, readonly UsageRecord[]][])
   }
   return cache;
 }
+
+describe("dedupeWithinFile", () => {
+  it("keeps a message's first record with its latest block's generation time", () => {
+    const first = record({ prompts: 1, generationMs: 1000 });
+    const committed = dedupeWithinFile([
+      first,
+      record({ dedupeKey: "msg_2:" }),
+      record({ generationMs: 3000 }),
+    ]);
+    expect(committed).toEqual([{ ...first, generationMs: 3000 }, record({ dedupeKey: "msg_2:" })]);
+  });
+});
 
 describe("scan cache round trip", () => {
   it("reads a document split at any byte, and rejects one cut short", () => {
@@ -184,8 +197,10 @@ describe("scan cache round trip", () => {
             speed: "fast",
             cacheCreation1hTokens: 8,
             prompts: 2,
+            generationMs: 4200,
           }),
-          record({ dedupeKey: "msg_3:", prompts: 1 }),
+          record({ dedupeKey: "msg_3:", prompts: 1, generationMs: 900 }),
+          record({ dedupeKey: "msg_4:", generationMs: 300 }),
         ],
       ],
       [
@@ -310,7 +325,7 @@ describe("scan cache round trip", () => {
     expect(reparsed.malformedRecords).toEqual([]);
   });
 
-  it.each([5, 12, 13, 14, 15])(
+  it.each([5, 12, 13, 14, 15, 16])(
     "retains v%s history and compatible positions but invalidates obsolete state",
     (version) => {
       const original = cacheWith([["/gone.jsonl", 100, [record({ speed: "fast" })]]]);
@@ -379,7 +394,7 @@ describe("scan cache round trip", () => {
         size: -1,
         position: { resumeOffset: 0, guardLength: 0, guardHash: 0, state: null },
       });
-      // Clean Codex entries are re-read too, so they gain prompt counts.
+      // Clean Codex entries are re-read too, so they gain prompt counts and timing.
       expect(restored.get("/clean-codex.jsonl")).toEqual({
         ...cleanCodex,
         size: -1,
@@ -395,6 +410,25 @@ describe("scan cache round trip", () => {
       );
     },
   );
+
+  it("retains Pi generation timing when an existing cache needs to re-read live transcripts", () => {
+    const entry: CachedFile = {
+      size: 256,
+      mtimeMs: 100,
+      provider: "pi",
+      records: [record({ provider: "pi", generationMs: 3000 })],
+      tailRecords: [],
+      malformedRecords: [],
+      position: position({ state: { sessionId: "session-a" } }),
+    };
+    const encoded = parse(makeScanCacheWriter()(new Map([["/pi.jsonl", entry]]), {}));
+    const restored = decodeScanCache({ ...encoded, piCacheWrite1h: undefined }, TEST_FORMAT_MAP);
+    expect(restored.get("/pi.jsonl")).toEqual({
+      ...entry,
+      size: -1,
+      position: { resumeOffset: 0, guardLength: 0, guardHash: 0, state: null },
+    });
+  });
 
   it("re-parses Codex entries saved before repeated snapshots kept their pending requests", () => {
     const codex: CachedFile = {

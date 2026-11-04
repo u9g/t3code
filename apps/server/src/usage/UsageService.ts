@@ -71,6 +71,7 @@ import { fillAccountGaps } from "./recordedTurnUsage.ts";
 import {
   canonicalModelFilter,
   keepsUsageRecord,
+  makeHourOfDayFormatter,
   makeUsageDayFormatter,
   preAggregateFileRecords,
   resolveModelAliases,
@@ -1142,6 +1143,7 @@ export const make = Effect.gen(function* () {
       ...(filter ? { modelFilter: filter } : {}),
     };
     const toDay = makeUsageDayFormatter(input.timeZone);
+    const toHour = makeHourOfDayFormatter(input.timeZone);
     // A change to an unrelated public price must not invalidate every saved total.
     const prices = new Map<string, string>();
     const priceKey = (entry: CachedFile) => {
@@ -1177,7 +1179,7 @@ export const make = Effect.gen(function* () {
       timeZone: input.timeZone,
       toDay,
       build: (entry: CachedFile) =>
-        preAggregateFileRecords(entry.records, options, toDay, entry.sessionId),
+        preAggregateFileRecords(entry.records, options, toDay, toHour, entry.sessionId),
     };
   };
   const withinOneDay = (toDay: (time: number) => string | null, day: string, meta: FileMeta) => {
@@ -2839,7 +2841,8 @@ export const make = Effect.gen(function* () {
       // occupied time slot stays in one local day under both calendars.
       if (indexed && indexed[0].startsWith(priceKey)) {
         const saved = indexed[1];
-        if (saved.rawDays.length === 1) {
+        // Speed samples are grouped by local hour, even within a single day.
+        if (saved.rawDays.length === 1 && saved.buckets.every((bucket) => bucket.speed === null)) {
           const meta = getFileMeta(entry);
           const day = toDay(meta.minTimestampMs);
           if (day && day === toDay(meta.maxTimestampMs) && withinOneDay(toDay, day, meta)) {

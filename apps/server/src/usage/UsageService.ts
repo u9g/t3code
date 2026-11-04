@@ -59,6 +59,7 @@ import type {
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
 import {
   canonicalModelFilter,
+  makeHourOfDayFormatter,
   makeUsageDayFormatter,
   preAggregateFileRecords,
   resolveModelAliases,
@@ -2423,6 +2424,7 @@ export const make = Effect.gen(function* () {
       : "";
     const rollupDayFormatter = isDaily ? makeUsageDayFormatter(input.timeZone) : undefined;
     let rollupsBuilt = 0;
+    const rollupHourFormatter = isDaily ? makeHourOfDayFormatter(input.timeZone) : undefined;
     const getOrBuildRollup = (entry: CachedFile): PreAggregatedFileRollup => {
       let byContext = fileRollupCache.get(entry);
       const existing = byContext?.get(rollupContextKey);
@@ -2439,6 +2441,7 @@ export const make = Effect.gen(function* () {
           ...(input.modelFilter === undefined ? {} : { modelFilter: input.modelFilter }),
         },
         rollupDayFormatter,
+        rollupHourFormatter,
         entry.sessionId,
       );
       if (byContext === undefined) {

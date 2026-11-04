@@ -10,7 +10,7 @@ import { CLAUDE_SYNTHETIC_MODEL } from "../provider/Drivers/claudeUsage.ts";
 import { mergeUsageCopies } from "./usageAggregation.ts";
 import { GUARD_LENGTH, type TranscriptParsePosition } from "./usageTranscriptReader.ts";
 
-const USAGE_SCAN_CACHE_VERSION = 19 as const;
+const USAGE_SCAN_CACHE_VERSION = 20 as const;
 const SPEED_COMPATIBLE_SINCE_VERSION = 4;
 
 /**
@@ -18,8 +18,9 @@ const SPEED_COMPATIBLE_SINCE_VERSION = 4;
  * replace it, dropping saved usage for deleted transcripts. Separate files keep
  * the newer one; older files are removed once it is saved.
  */
-export const SCAN_CACHE_FILE_NAME = "usage-scan-cache-v19.json";
+export const SCAN_CACHE_FILE_NAME = "usage-scan-cache-v20.json";
 export const LEGACY_SCAN_CACHE_FILE_NAMES = [
+  "usage-scan-cache-v19.json",
   "usage-scan-cache-v18.json",
   "usage-scan-cache-v17.json",
   "usage-scan-cache-v16.json",
@@ -67,9 +68,10 @@ type SerializedRecord = readonly [
   speed: number,
   rateModelIndex?: number | null,
   unresolvedServiceTierTurnId?: string | null,
-  cacheCreation1hTokens?: number,
+  cacheCreation1hTokens?: number | null,
   prompts?: number | null,
-  modelCalls?: number,
+  generationMs?: number | null,
+  modelCalls?: number | null,
 ];
 
 interface SerializedFile {
@@ -114,6 +116,15 @@ function intern(table: string[], index: Map<string, number>, value: string): num
   return next;
 }
 
+/** Optional trailing slots: drop unset ones at the end, null the gaps before a set one. */
+function trimTrailingUndefined<T extends readonly unknown[]>(
+  slots: T,
+): Partial<{ -readonly [K in keyof T]: Exclude<T[K], undefined> | null }> {
+  let end = slots.length;
+  while (end > 0 && slots[end - 1] === undefined) end--;
+  return slots.slice(0, end).map((slot) => slot ?? null) as never;
+}
+
 function serializeFile(entry: CachedFile, tables: InternTables): SerializedFile {
   const serializeRecord = (record: UsageRecord): SerializedRecord => [
     record.timestampMs,
@@ -130,24 +141,13 @@ function serializeFile(entry: CachedFile, tables: InternTables): SerializedFile 
     record.rateModel === undefined
       ? null
       : intern(tables.models, tables.modelIndex, record.rateModel),
-    ...(record.modelCalls !== undefined && record.modelCalls > 1
-      ? ([
-          record.unresolvedServiceTierTurnId ?? null,
-          record.cacheCreation1hTokens ?? 0,
-          record.prompts ?? null,
-          record.modelCalls,
-        ] as const)
-      : record.prompts !== undefined
-        ? ([
-            record.unresolvedServiceTierTurnId ?? null,
-            record.cacheCreation1hTokens ?? 0,
-            record.prompts,
-          ] as const)
-        : record.cacheCreation1hTokens !== undefined
-          ? ([record.unresolvedServiceTierTurnId ?? null, record.cacheCreation1hTokens] as const)
-          : record.unresolvedServiceTierTurnId !== undefined
-            ? ([record.unresolvedServiceTierTurnId] as const)
-            : ([] as const)),
+    ...trimTrailingUndefined([
+      record.unresolvedServiceTierTurnId,
+      record.cacheCreation1hTokens,
+      record.prompts,
+      record.generationMs,
+      record.modelCalls !== undefined && record.modelCalls > 1 ? record.modelCalls : undefined,
+    ] as const),
   ];
   return {
     s: entry.size,
@@ -225,7 +225,7 @@ export function decodeScanCache(
   ): UsageRecord[] | null => {
     const records: UsageRecord[] = [];
     const isClaude = provider === "claude";
-    const isLegacyGrok = provider === "grok" && version < 17;
+    const isLegacyGrok = provider === "grok" && version < 18;
     // Upstream v18 used the fork's prompt slot for Grok model-call counts.
     const grokV18 = version === 18 && provider === "grok";
     const supportsUnresolvedTier = version >= 7;
@@ -245,9 +245,10 @@ export function decodeScanCache(
       const speedIndex = row[10];
       const rateModelIndex = row[11];
       const unresolvedServiceTierTurnId = row[12];
-      const cacheCreation1h = row.length > 13 && row[13] !== undefined ? row[13] : 0;
+      const cacheCreation1h = row[13] ?? 0;
       const prompts = grokV18 ? undefined : (row[14] ?? undefined);
-      const modelCalls = (grokV18 ? row[14] : row[15]) ?? 1;
+      const generationMs = version >= 20 ? (row[15] ?? undefined) : undefined;
+      const modelCalls = (grokV18 ? row[14] : row[version >= 20 ? 16 : 15]) ?? 1;
 
       const speed = typeof speedIndex === "number" ? SPEEDS[speedIndex] : undefined;
       const model = typeof modelIndex === "number" ? models[modelIndex] : undefined;
@@ -265,6 +266,8 @@ export function decodeScanCache(
         (rateModelIndex != null && rateModel === undefined) ||
         (prompts !== undefined &&
           (typeof prompts !== "number" || !Number.isSafeInteger(prompts) || prompts <= 0)) ||
+        (generationMs !== undefined &&
+          (typeof generationMs !== "number" || !Number.isFinite(generationMs) || generationMs <= 0)) ||
         typeof uncached !== "number" ||
         !Number.isFinite(uncached) ||
         typeof cached !== "number" ||
@@ -303,6 +306,7 @@ export function decodeScanCache(
         speed: UsageSpeed;
         modelCalls?: number;
         prompts?: number;
+        generationMs?: number;
         unresolvedServiceTierTurnId?: string;
         dedupeKey: string | null;
       } = {
@@ -322,7 +326,7 @@ export function decodeScanCache(
         dedupeKey:
           typeof dedupeKey !== "string"
             ? null
-            : // Saved copies of moved transcripts must still match the re-parsed v17 key.
+            : // Saved copies of moved transcripts must still match the re-parsed v18 key.
               isLegacyGrok &&
                 dedupeKey.endsWith(`:${model}`) &&
                 !dedupeKey.endsWith(`:${timestampMs}:${model}`)
@@ -333,6 +337,7 @@ export function decodeScanCache(
       if (cacheCreation1h > 0) record.cacheCreation1hTokens = cacheCreation1h;
       if (calls > 1) record.modelCalls = calls;
       if (prompts !== undefined) record.prompts = prompts;
+      if (generationMs !== undefined) record.generationMs = generationMs;
       if (supportsUnresolvedTier && unresolvedServiceTierTurnId != null) {
         record.unresolvedServiceTierTurnId = unresolvedServiceTierTurnId;
       }
@@ -379,12 +384,11 @@ export function decodeScanCache(
     ) {
       continue;
     }
-    // Retain deleted transcripts and re-read live files with obsolete usage data.
+    // Upstream caches through v18 could lack the fork's prompt counts and response times.
     const legacy =
-      (entry.p === "claude" && (version < 16 || version === 18)) ||
+      ((entry.p === "claude" || entry.p === "codex") && version < 19) ||
       (entry.p === "grok" && version < 18) ||
-      (format.state !== undefined &&
-        (version < 6 || (entry.p === "codex" && (version < 16 || version === 18))));
+      (format.state !== undefined && version < 6);
     // A corrupt state disqualifies the entry: resuming with it would attach
     // appended usage to the wrong model or replay fork-copied history.
     if (!legacy && !isValidState.get(entry.p)?.(entry.cs)) continue;
@@ -431,7 +435,11 @@ function makeStateValidators(
   );
 }
 
-/** Pass only newline-terminated records: an unterminated tail can still change, so the aggregator merges it per scan. */
+/**
+ * Pass only newline-terminated records: an unterminated tail can still change, so the aggregator merges it per scan.
+ * Merged copies keep the longer generation time: Claude writes each content block as it streams, so
+ * only the message's last block marks when its output ended.
+ */
 export function dedupeWithinFile(records: readonly UsageRecord[]): readonly UsageRecord[] {
   const kept: UsageRecord[] = [];
   const firstIndex = new Map<string, number>();

@@ -4,6 +4,8 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
 import { attachSidebarTree } from "../lib/sidebarTree";
+import { environmentIdsKey } from "../state/environmentAtomList";
+import { scheduledTaskThreadKeys, scheduledTasksListAtom } from "../state/scheduledTasks";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -484,6 +486,8 @@ interface SidebarThreadPartitionInput {
   readonly workingShelfEnabled: boolean;
   /** Boring mode: folders list active threads by the user's latest message. */
   readonly sortActiveBySend: boolean;
+  /** Threads an enabled scheduled task runs in; they wait on the Automations shelf. */
+  readonly scheduledThreadKeys: ReadonlySet<string>;
   // Snooze wakes and the Working shelf's exit grace depend on the clock, so the
   // precise snooze-wake tick and the inbox tracker's expiry version are inputs:
   // a new key repartitions without waking the root on every wall-clock minute.
@@ -606,6 +610,10 @@ function useSidebarThreads(input: {
   // Folders already separate the work, so boring mode has no Working shelf.
   const workingShelfEnabled =
     useClientSettings((s) => s.sidebarWorkingShelfEnabled) && folderGroups === null;
+  const scheduledThreadKeys = scheduledTaskThreadKeys(
+    connectedEnvironmentIds,
+    useAtomValue(scheduledTasksListAtom(environmentIdsKey(connectedEnvironmentIds))),
+  );
   const inboxReturnsVersion = useSyncExternalStore(
     inboxReturns.subscribe,
     inboxReturns.getSnapshot,
@@ -658,6 +666,7 @@ function useSidebarThreads(input: {
     renamingRow,
     workingShelfEnabled,
     sortActiveBySend: folderGroups !== null,
+    scheduledThreadKeys,
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
@@ -821,10 +830,12 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     renamingRow,
     workingShelfEnabled,
     sortActiveBySend,
+    scheduledThreadKeys,
   } = input;
   const preciseNow = new Date().toISOString();
   const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
-  const isAutomated = (thread: EnvironmentThreadShell) => thread.source.latestRunAutomated === true;
+  const isAutomated = (thread: EnvironmentThreadShell) =>
+    thread.source.latestRunAutomated === true || scheduledThreadKeys.has(threadShellKey(thread));
   // Availability gates dragging only; sorting stays consistent across clients.
   const partition = partitionThreadList({
     threads,

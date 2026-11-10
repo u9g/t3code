@@ -20,6 +20,7 @@
     "./socketFrameCodec": "./src/socketFrameCodec.ts",
     "./socketFrameParts": "./src/socketFrameParts.ts",
     "./composerPullRequestMatches": "./src/composerPullRequestMatches.ts",
+    "./slackMessageLinks": "./src/slackMessageLinks.ts",
     "./themePalettes": "./src/themePalettes.ts",
     "./themeColors": "./src/themeColors.ts",
     "./themeFile": "./src/themeFile.ts",

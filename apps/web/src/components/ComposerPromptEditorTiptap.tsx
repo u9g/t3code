@@ -197,7 +197,7 @@ import {
   readDraftSelection,
   saveDraftSelection,
 } from "@t3tools/client-runtime/composer-editor/selection";
-import { ComposerSlackEmbedExtension } from "./composerSlackEmbeds";
+import { ComposerLinkEmbedExtension } from "./composerLinkEmbeds";
 import {
   captureComposerAttachmentInsertion,
   type ComposerAttachmentInsertion,
@@ -1341,7 +1341,7 @@ function createComposerExtensions(richText: boolean) {
     ComposerContextReferenceExtension,
     ComposerChipSelectionExtension,
     ComposerImeSelectAll,
-    ComposerSlackEmbedExtension,
+    ComposerLinkEmbedExtension,
     ...(richText
       ? [
           ComposerMarkdownSourceExtension,

@@ -191,6 +191,7 @@ import {
   readPastedComposerClipboard,
 } from "./composerInlineTokenPaste";
 import { didComposerSelectionChangeVisibly } from "@t3tools/client-runtime/composer-editor/selection";
+import { ComposerSlackEmbedExtension } from "./composerSlackEmbeds";
 import {
   captureComposerAttachmentInsertion,
   type ComposerAttachmentInsertion,
@@ -1312,6 +1313,7 @@ function createComposerExtensions(richText: boolean) {
     ComposerContextReferenceExtension,
     ComposerChipSelectionExtension,
     ComposerImeSelectAll,
+    ComposerSlackEmbedExtension,
     ...(richText
       ? [
           ComposerMarkdownSourceExtension,

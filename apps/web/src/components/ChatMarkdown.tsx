@@ -17,6 +17,7 @@ import {
 } from "@t3tools/shared/markdownLinks";
 import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
 import { taskListMarkerOffset } from "@t3tools/shared/markdownTaskEdits";
+import { parseSlackMessageLink } from "@t3tools/shared/slackMessageLinks";
 import { isHostPath, resolveWorkspaceFilePath } from "@t3tools/shared/path";
 import { usePullRequestLinking } from "~/hooks/usePullRequestLinking";
 import {
@@ -245,6 +246,7 @@ import {
 } from "./chat/MarkdownCodeBlock.logic";
 import { reportMarkdownActionFailure } from "./chat/markdownActionFailure";
 import { GitHubLinkPreview } from "./pullRequest/GitHubLinkPreview";
+import { SlackMessageEmbed } from "./SlackMessageEmbed";
 
 const isAssetNotFoundError = Schema.is(AssetWorkspaceAssetNotFoundError);
 
@@ -1689,7 +1691,12 @@ const CHAT_MARKDOWN_COMPONENTS = {
       if (/^https?:\/\/(www\.)?github\.com\//iu.test(href)) {
         return <GitHubLinkPreview link={link} url={href} environmentId={environmentId ?? null} />;
       }
-      return <SharedTooltipTrigger render={link} label={href} />;
+      return (
+        <>
+          <SharedTooltipTrigger render={link} label={href} />
+          {parseSlackMessageLink(href) === null ? null : <SlackMessageEmbed url={href} />}
+        </>
+      );
     }
 
     const label = nodeToPlainText(children);

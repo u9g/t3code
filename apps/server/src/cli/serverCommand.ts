@@ -1,8 +1,12 @@
-import { SERVER_EXIT_CODE_INCOMPATIBLE_DATABASE } from "@t3tools/contracts/desktopBootstrap";
+import {
+  SERVER_EXIT_CODE_INCOMPATIBLE_DATABASE,
+  SERVER_EXIT_CODE_PORT_IN_USE,
+} from "@t3tools/contracts/desktopBootstrap";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Runtime from "effect/Runtime";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/cli/Command";
@@ -34,6 +38,24 @@ class IncompatibleDatabaseError extends Schema.TaggedError<IncompatibleDatabaseE
     return "This build cannot use the database's migration history.";
   }
 }
+
+export class ServerPortInUseError extends Schema.TaggedError<ServerPortInUseError>()(
+  "ServerPortInUseError",
+  { host: Schema.optional(Schema.String), port: Schema.Number },
+) {
+  // A distinct exit code tells a supervisor the port is taken even while its listener cannot answer yet.
+  override readonly [Runtime.errorExitCode] = SERVER_EXIT_CODE_PORT_IN_USE;
+
+  override get message(): string {
+    return `Port ${this.port}${this.host === undefined ? "" : ` on ${this.host}`} is already in use. Stop the process listening there, or choose another port with --port, then retry.`;
+  }
+}
+
+export const isAddressInUse = (error: unknown): boolean =>
+  Predicate.isTagged(error, "ServeError") &&
+  Predicate.hasProperty(error, "cause") &&
+  Predicate.hasProperty(error.cause, "code") &&
+  error.cause.code === "EADDRINUSE";
 
 // Untraced: a span that lasts the whole process would parent everything the server does.
 const runServerCommand = Effect.fnUntraced(function* (
@@ -69,7 +91,12 @@ const runServerCommand = Effect.fnUntraced(function* (
   const run = Effect.raceFirst(
     DatabaseMaintenance.withReclaimOnExit(
       config,
-      runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
+      runServer.pipe(
+        Effect.provideService(ServerConfig.ServerConfig, config),
+        Effect.catchIf(isAddressInUse, () =>
+          Effect.fail(new ServerPortInUseError({ host: config.host, port: config.port })),
+        ),
+      ),
     ),
     awaitServiceLauncherStop().pipe(Effect.andThen(Effect.interrupt)),
   );

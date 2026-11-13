@@ -28,9 +28,9 @@ import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
 import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "~/components/ui/preview-card";
 import {
+  collapsedFocusLinks,
   extractFocusIntro,
   extractFocusLinks,
-  isFocusVideoLink,
   splitFocusSections,
 } from "@t3tools/shared/focusMode";
 import { cn } from "~/lib/utils";
@@ -111,15 +111,11 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
       )
     : [];
   const messageText = focused
-    ? previousReply
-      ? ""
-      : [
-          ...(focusIntro === null ? [] : [focusIntro, ""]),
-          ...(focusIntro === null
-            ? focusLinks
-            : focusLinks.filter((link) => isFocusVideoLink(link) && !focusIntro.includes(link))),
-          ...pageLinks.flatMap((link) => ["", link]),
-        ].join("\n")
+    ? [
+        ...(focusIntro === null ? [] : [focusIntro, ""]),
+        ...collapsedFocusLinks(focusLinks, focusIntro, previousReply),
+        ...(previousReply ? [] : pageLinks.flatMap((link) => ["", link])),
+      ].join("\n")
     : !row.message.streaming && !row.suppressEmptyResponse && text.trim().length === 0
       ? gt`(empty response)`
       : text;

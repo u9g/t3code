@@ -1,3 +1,5 @@
+import * as ServerConfig from "../config.ts";
+import { makeRuntimeMaintenanceGate } from "../desktopUpdate/runtimeMaintenance.ts";
 import type {
   OrchestrationV2ThreadLinkMetadata,
   GuestShareId,
@@ -1816,6 +1818,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     );
 
   const fileSystem = yield* FileSystem.FileSystem;
+  const runtimeConfig = yield* Effect.serviceOption(ServerConfig.ServerConfig);
+  const runtimeMaintenance = Option.isSome(runtimeConfig)
+    ? yield* makeRuntimeMaintenanceGate(runtimeConfig.value.baseDir)
+    : undefined;
+  const isClientCommand = Schema.is(OrchestrationV2Command);
   const path = yield* Path.Path;
   const providerAdapters = yield* ProviderAdapterRegistryV2;
   const continuationRequests = yield* ProviderContinuationRequests.ProviderContinuationRequests;
@@ -17843,6 +17850,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       "orchestration_v2.thread_id": commandThreadId(command),
     });
 
+    if (isClientCommand(command) && runtimeMaintenance && (yield* runtimeMaintenance.active)) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: new Error("T3 Code is applying an update. Retry when it reconnects."),
+      });
+    }
+
     const existingReceipt = yield* commandReceipts.getByCommandId(command.commandId).pipe(
       Effect.mapError(
         (cause) =>
@@ -18128,13 +18143,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   const dispatchWithReceiptEffect: typeof dispatchCommandWithReceipt = (...args) => {
     const [command] = args;
     const dispatch = dispatchCommandWithReceipt(...args);
-    if (command.type !== "thread.stop") return dispatch;
-    return dispatch.pipe(
-      Effect.tap((result) =>
-        result.replayed ? Effect.void : worktreeSetupTracker.stopWorkspaceRetries(command.threadId),
-      ),
-      Effect.uninterruptible,
-    );
+    const effect =
+      command.type === "thread.stop"
+        ? dispatch.pipe(
+            Effect.tap((result) =>
+              result.replayed
+                ? Effect.void
+                : worktreeSetupTracker.stopWorkspaceRetries(command.threadId),
+            ),
+            Effect.uninterruptible,
+          )
+        : dispatch;
+    return runtimeMaintenance ? runtimeMaintenance.withAdmission(effect) : effect;
   };
 
   // Follow-up intake and Stop serialize on the parent before taking the child lock.

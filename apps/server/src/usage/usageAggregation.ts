@@ -12,7 +12,11 @@ import type {
   UsageTokenTotals,
 } from "@t3tools/contracts/usage";
 
-import { EMPTY_TOTALS, type UsageRecord } from "@t3tools/provider-core/server/usage";
+import {
+  EMPTY_TOTALS,
+  type UsageRecord,
+  type UsageSpeed,
+} from "@t3tools/provider-core/server/usage";
 import { formatUsageDay } from "@t3tools/shared/usageFormat";
 import { lookupRate, priceUsageWithCacheSavings, type RateTable } from "./usagePricing.ts";
 
@@ -98,7 +102,7 @@ function makeDayFormatter(timeZone: string): (timestampMs: number) => string | n
 }
 
 // Zone offsets are whole quarter hours, so one local hour covers each quarter-hour slot.
-function makeHourOfDayFormatter(timeZone: string): (timestampMs: number) => number {
+export function makeHourOfDayFormatter(timeZone: string): (timestampMs: number) => number {
   const options = { hour: "numeric", hourCycle: "h23" } as const;
   let format: Intl.DateTimeFormat;
   try {
@@ -139,8 +143,8 @@ interface MutableBucket {
   speedPremiumUsd: number;
   records: number;
   prompts: number;
-  /** Indexed by local hour of day; created on the first timed response. */
-  speed: (SpeedSample | undefined)[] | null;
+  /** Keyed by service tier, then indexed by local hour of day. */
+  speed: Map<UsageSpeed, (SpeedSample | undefined)[]> | null;
   unpricedRecords: number;
   unpricedTokens: number;
   providerReportedRecords: number;
@@ -252,7 +256,7 @@ export interface PreAggregatedDayBucket {
   readonly speedPremiumUsd: number;
   readonly records: number;
   readonly prompts: number;
-  readonly speed: readonly (Readonly<SpeedSample> | undefined)[] | null;
+  readonly speed: ReadonlyMap<UsageSpeed, readonly (Readonly<SpeedSample> | undefined)[]> | null;
   readonly unpricedRecords: number;
   readonly unpricedTokens: number;
   readonly providerReportedRecords: number;
@@ -377,8 +381,6 @@ export function preAggregateFileRecords(
   return { buckets: result, rawDays: [...rawDays] };
 }
 
-export { makeHourOfDayFormatter };
-
 export function makeUsageDayFormatter(timeZone: string): (timestampMs: number) => string | null {
   return makeDayFormatter(timeZone);
 }
@@ -422,11 +424,13 @@ function accumulateRecord(
   bucket.records += 1;
   bucket.prompts += record.prompts ?? 0;
   if (record.generationMs !== undefined && record.totals.outputTokens > 0) {
-    const hours = (bucket.speed ??= []);
-    const hour = toHourOfDay(record.timestampMs);
-    const sample = (hours[hour] ??= { outputTokens: 0, generationMs: 0 });
-    sample.outputTokens += record.totals.outputTokens;
-    sample.generationMs += record.generationMs;
+    accumulateSpeedSample(
+      bucket,
+      record.speed,
+      toHourOfDay(record.timestampMs),
+      record.totals.outputTokens,
+      record.generationMs,
+    );
   }
   if (priced.costSource === "unpriced") {
     bucket.unpricedRecords += 1;
@@ -437,6 +441,24 @@ function accumulateRecord(
       record.totals.outputTokens;
   }
   if (priced.costSource === "providerReported") bucket.providerReportedRecords += 1;
+}
+
+function accumulateSpeedSample(
+  bucket: MutableBucket,
+  tier: UsageSpeed,
+  hour: number,
+  outputTokens: number,
+  generationMs: number,
+): void {
+  const speed = (bucket.speed ??= new Map());
+  let hours = speed.get(tier);
+  if (hours === undefined) {
+    hours = [];
+    speed.set(tier, hours);
+  }
+  const sample = (hours[hour] ??= { outputTokens: 0, generationMs: 0 });
+  sample.outputTokens += outputTokens;
+  sample.generationMs += generationMs;
 }
 
 export interface AggregateResult {
@@ -643,13 +665,12 @@ export class UsageAggregator {
     bucket.records += entry.records;
     bucket.prompts += entry.prompts;
     if (entry.speed !== null) {
-      const hours = (bucket.speed ??= []);
-      entry.speed.forEach((sample, hour) => {
-        if (sample === undefined) return;
-        const target = (hours[hour] ??= { outputTokens: 0, generationMs: 0 });
-        target.outputTokens += sample.outputTokens;
-        target.generationMs += sample.generationMs;
-      });
+      for (const [tier, hours] of entry.speed) {
+        hours.forEach((sample, hour) => {
+          if (sample === undefined) return;
+          accumulateSpeedSample(bucket, tier, hour, sample.outputTokens, sample.generationMs);
+        });
+      }
     }
     bucket.unpricedRecords += entry.unpricedRecords;
     bucket.unpricedTokens += entry.unpricedTokens;
@@ -833,16 +854,19 @@ export class UsageAggregator {
         ...(bucket.speed === null
           ? {}
           : {
-              speed: bucket.speed.flatMap((sample, hour) =>
-                sample === undefined || sample.generationMs === 0
-                  ? []
-                  : [
-                      {
-                        hour,
-                        outputTokens: sample.outputTokens,
-                        generationMs: Math.round(sample.generationMs),
-                      },
-                    ],
+              speed: [...bucket.speed].flatMap(([tier, hours]) =>
+                hours.flatMap((sample, hour) =>
+                  sample === undefined || sample.generationMs === 0
+                    ? []
+                    : [
+                        {
+                          hour,
+                          outputTokens: sample.outputTokens,
+                          generationMs: Math.round(sample.generationMs),
+                          ...(tier === "standard" ? {} : { tier }),
+                        },
+                      ],
+                ),
               ),
             }),
         unpricedRecords: bucket.unpricedRecords,

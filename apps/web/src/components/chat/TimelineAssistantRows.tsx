@@ -31,6 +31,7 @@ import {
   collapsedFocusLinks,
   extractFocusIntro,
   extractFocusLinks,
+  focusLinkParagraphs,
   splitFocusSections,
 } from "@t3tools/shared/focusMode";
 import { cn } from "~/lib/utils";
@@ -113,7 +114,9 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const messageText = focused
     ? [
         ...(focusIntro === null ? [] : [focusIntro, ""]),
-        ...collapsedFocusLinks(focusLinks, focusIntro, previousReply),
+        ...focusLinkParagraphs(collapsedFocusLinks(focusLinks, focusIntro, previousReply)).flatMap(
+          (paragraph) => [paragraph, ""],
+        ),
         ...(previousReply ? [] : pageLinks.flatMap((link) => ["", link])),
       ].join("\n")
     : !row.message.streaming && !row.suppressEmptyResponse && text.trim().length === 0

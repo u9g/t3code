@@ -172,6 +172,17 @@ describe("UsageAggregator", () => {
     expect(aggregate([record()]).buckets[0]).not.toHaveProperty("speed");
   });
 
+  it("tags timed output from fast responses with its tier", () => {
+    const [bucket] = aggregate([
+      record({ generationMs: 1000 }),
+      record({ generationMs: 500, speed: "fast" }),
+    ]).buckets;
+    expect(bucket?.speed?.map(({ tier, generationMs }) => ({ tier, generationMs }))).toEqual([
+      { tier: undefined, generationMs: 1000 },
+      { tier: "fast", generationMs: 500 },
+    ]);
+  });
+
   it("splits an hourly request into fixed buckets anchored to its exact start", () => {
     const result = aggregate(
       [

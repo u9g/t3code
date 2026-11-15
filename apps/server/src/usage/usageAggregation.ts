@@ -10,6 +10,7 @@ import type {
   UsageServerPromptKind,
   UsageServerPrompts,
   UsageTokenTotals,
+  UsageTurnTimings,
 } from "@t3tools/contracts/usage";
 
 import {
@@ -211,7 +212,10 @@ export function resolveModelAliases(
 }
 
 /** Matches original IDs, so an alias cannot pull excluded usage into a kept model. */
-function keepsUsageRecord(filter: UsageModelFilter | undefined, record: UsageRecord): boolean {
+function keepsUsageRecord(
+  filter: UsageModelFilter | undefined,
+  record: Pick<UsageRecord, "model" | "provider">,
+): boolean {
   if (filter === undefined) return true;
   const model = record.model.trim();
   const matches = (selector: UsageModelSelector) =>
@@ -463,6 +467,7 @@ function accumulateSpeedSample(
 
 export interface AggregateResult {
   readonly buckets: readonly UsageBucket[];
+  readonly turnTimings: readonly UsageTurnTimings[];
   /** Only the kinds with at least one prompt in the window. */
   readonly serverPrompts: Partial<Record<UsageServerPromptKind, readonly UsageServerPrompts[]>>;
 }
@@ -559,6 +564,10 @@ interface Contribution {
 export class UsageAggregator {
   readonly #buckets = new Map<string, MutableBucket>();
   readonly #serverPrompts = new Map<UsageServerPromptKind, Map<string, number>>();
+  readonly #turnTimings = new Map<
+    string,
+    { provider: UsageProviderKind; model: string; tier: UsageSpeed; durationsMs: number[] }
+  >();
   readonly #seen = new Map<string, Contribution>();
   readonly #toDay: (timestampMs: number) => string | null;
   readonly #toHourOfDay: (timestampMs: number) => number;
@@ -683,6 +692,30 @@ export class UsageAggregator {
     const slot = this.#slotFor(record.timestampMs);
     if (slot === null) return null;
     return this.#bucketFor(slot.day, slot.hourIndex, record.provider, record.model, source);
+  }
+
+  addCompletedTurn(
+    timestampMs: number,
+    provider: UsageProviderKind,
+    model: string,
+    tier: UsageSpeed,
+    durationMs: number,
+  ): void {
+    if (
+      this.#slotFor(timestampMs) === null ||
+      !Number.isFinite(durationMs) ||
+      durationMs < 0 ||
+      !keepsUsageRecord(this.#options.modelFilter, { provider, model })
+    )
+      return;
+    const mapped = this.#options.modelAliases?.get(model) ?? model;
+    const key = `${provider}\u0000${mapped}\u0000${tier}`;
+    let entry = this.#turnTimings.get(key);
+    if (entry === undefined) {
+      entry = { provider, model: mapped, tier, durationsMs: [] };
+      this.#turnTimings.set(key, entry);
+    }
+    entry.durationsMs.push(Math.round(durationMs));
   }
 
   /** A prompt from the server's own records; counted apart from usage records and their de-duplication. */
@@ -899,6 +932,7 @@ export class UsageAggregator {
     return {
       buckets,
       serverPrompts,
+      turnTimings: [...this.#turnTimings.values()],
     };
   }
 }

@@ -494,7 +494,7 @@ export function McpAppFrame(props: {
 
   const frame = fullscreen
     ? { flex: 1 }
-    : { height, marginBottom: ROW_BOTTOM_MARGIN, marginLeft: 16, marginRight: 16 };
+    : { height, marginBottom: height === 0 ? 0 : ROW_BOTTOM_MARGIN, marginLeft: 16, marginRight: 16 };
 
   if (presentedFullscreen) {
     return (

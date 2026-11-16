@@ -469,16 +469,18 @@ export function McpAppFrame(props: {
   }
 
   const fullscreen = displayMode === "fullscreen";
+  const hidden = height === 0 && !fullscreen;
   return (
     // Preserve inline row height during fullscreen to prevent timeline jumps.
     <div
       // Content-box keeps the iframe at the height the app reported.
       className={
-        app.prefersBorder === true
+        app.prefersBorder === true && height > 0
           ? "box-content overflow-hidden rounded-lg border border-border"
           : undefined
       }
       style={{ height }}
+      data-mcp-app-hidden={hidden ? "" : undefined}
     >
       <div
         ref={attachBox}

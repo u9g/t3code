@@ -562,10 +562,17 @@ export function ThreadMcpApp(props: {
     );
   }
 
-  const framed = app.prefersBorder === true && !fullscreen && !unsupported;
+  const framed = app.prefersBorder === true && !fullscreen && !unsupported && height > 0;
   return (
     <View
-      style={fullscreen ? { flex: 1 } : { height: framedHeight, marginBottom: ROW_BOTTOM_MARGIN }}
+      style={
+        fullscreen
+          ? { flex: 1 }
+          : {
+              height: height === 0 ? 0 : framedHeight,
+              marginBottom: height === 0 ? 0 : ROW_BOTTOM_MARGIN,
+            }
+      }
       className={framed ? "overflow-hidden rounded-lg border border-border" : undefined}
     >
       {unsupported ? (

@@ -492,12 +492,12 @@ export function McpAppFrame(props: {
   };
 
   // Layout borders sit inside a view's height, as in React Native, so a framed row adds it back.
-  const framed = app.prefersBorder === true && !fullscreen && !unsupported;
+  const framed = app.prefersBorder === true && !fullscreen && !unsupported && height > 0;
   const frame = fullscreen
     ? { flex: 1 }
     : {
-        height: app.prefersBorder === true ? height + 2 : height,
-        marginBottom: ROW_BOTTOM_MARGIN,
+        height: height > 0 && app.prefersBorder === true ? height + 2 : height,
+        marginBottom: height === 0 ? 0 : ROW_BOTTOM_MARGIN,
         marginLeft: 16,
         marginRight: 16,
       };

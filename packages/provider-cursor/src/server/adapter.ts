@@ -36,6 +36,7 @@ import {
 import type { ServerProviderModel } from "@t3tools/contracts/server";
 import * as Cache from "effect/Cache";
 import * as DateTime from "effect/DateTime";
+import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -52,6 +53,7 @@ import * as Stream from "effect/Stream";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import { backgroundWorkNotification } from "@t3tools/provider-core/server/notification";
+import { generationMs } from "@t3tools/provider-core/server/usage";
 import { mcpToolPresentation } from "@t3tools/provider-core/server/mcpToolPresentation";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
@@ -1012,6 +1014,11 @@ interface ActiveCursorTurn {
   readonly session: CursorAgentSdk.CursorAgentSdkSession;
   /** What Cursor billed for this run, summed over its turn-ended updates. */
   usage: CursorTurnUsage | undefined;
+  generationStartedAtMs: number | undefined;
+  pendingGenerationMs: number;
+  generationStepObserved: boolean;
+  generationComplete: boolean;
+  generationUsage: OrchestrationV2ProviderTurn["generationUsage"];
 }
 
 // When the stream drops before turn-ended, Cursor's SDK resumes the finished turn from its
@@ -2604,15 +2611,60 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
         const handleInteractionUpdate = Effect.fnUntraced(function* (
           context: ActiveCursorTurn,
           update: InteractionUpdate,
+          observedAtMs: number,
         ) {
           if (context.finalized) {
             return;
+          }
+          if (update.type === "step-started") {
+            context.generationStartedAtMs ??= observedAtMs;
+            context.generationStepObserved = true;
+          } else if (
+            update.type === "tool-requests-listed" ||
+            update.type === "tool-call-started" ||
+            update.type === "step-completed" ||
+            update.type === "turn-ended"
+          ) {
+            if (context.generationStartedAtMs !== undefined) {
+              const elapsed = generationMs(context.generationStartedAtMs, observedAtMs);
+              context.pendingGenerationMs += elapsed ?? 0;
+              if (elapsed === undefined) context.generationComplete = false;
+              context.generationStartedAtMs = undefined;
+            }
+          }
+          if (
+            (update.type === "text-delta" ||
+              update.type === "thinking-delta" ||
+              update.type === "partial-tool-call" ||
+              update.type === "tool-call-started") &&
+            !context.generationStepObserved
+          ) {
+            context.generationComplete = false;
+          }
+          if (update.type === "step-completed") {
+            if (!context.generationStepObserved) context.generationComplete = false;
+            context.generationStepObserved = false;
           }
           if (update.type === "turn-ended") {
             context.turnEnded = true;
             if (update.usage !== undefined) {
               context.usage = addCursorTurnUsage(context.usage, update.usage);
+              if (
+                context.generationComplete &&
+                context.pendingGenerationMs > 0 &&
+                update.usage.outputTokens > 0
+              ) {
+                context.generationUsage = {
+                  outputTokens:
+                    (context.generationUsage?.outputTokens ?? 0) + update.usage.outputTokens,
+                  generationMs:
+                    (context.generationUsage?.generationMs ?? 0) + context.pendingGenerationMs,
+                };
+              }
             }
+            context.pendingGenerationMs = 0;
+            context.generationComplete = true;
+            context.generationStepObserved = false;
           } else if (
             update.type === "step-started" ||
             update.type === "user-message-appended" ||
@@ -2755,6 +2807,9 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
           completedAt: input.completedAt,
           ...(input.tokenUsage === undefined ? {} : { tokenUsage: input.tokenUsage }),
           ...(input.promptDropped === true ? { promptDropped: true as const } : {}),
+          ...(input.completedAt === null || input.context.generationUsage === undefined
+            ? {}
+            : { generationUsage: input.context.generationUsage }),
           ...(input.completedAt === null || input.context.usage === undefined
             ? {}
             : {
@@ -3258,7 +3313,10 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
                 providerThreadId: turnInput.providerThread.id,
               });
             }
-            const pendingUpdates: Array<InteractionUpdate> = [];
+            const pendingUpdates: Array<{
+              readonly update: InteractionUpdate;
+              readonly observedAtMs: number;
+            }> = [];
             let context: ActiveCursorTurn | null = null;
             let starting = true;
             // The message depends on which servers run, so a retry without blocked servers rebuilds it.
@@ -3319,14 +3377,14 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
                       ? {}
                       : { mcpServers: turnMcpServers }),
                   },
-                  onDelta: (update) => {
+                  onDelta: Effect.fnUntraced(function* (update, receivedAtMs) {
+                    const observedAtMs = receivedAtMs ?? (yield* Clock.currentTimeMillis);
                     if (context === null) {
-                      return Effect.sync(() => {
-                        pendingUpdates.push(update);
-                      });
+                      pendingUpdates.push({ update, observedAtMs });
+                      return;
                     }
-                    return handleInteractionUpdate(context, update);
-                  },
+                    yield* handleInteractionUpdate(context, update, observedAtMs);
+                  }),
                   onBackgroundShell: (shell) => onBackgroundShell(turnInput, shell),
                   onStartupPhase: (phase) => (starting ? emitStartupPhase(phase) : Effect.void),
                   ...(turnInput.onPromptOffer === undefined
@@ -3440,6 +3498,11 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
               repeatStopped: false,
               session: agent.session,
               usage: undefined,
+              generationStartedAtMs: undefined,
+              pendingGenerationMs: 0,
+              generationStepObserved: false,
+              generationComplete: true,
+              generationUsage: undefined,
             };
             yield* Ref.set(activeTurn, context);
             latestRunId = turnInput.runId;
@@ -3461,8 +3524,8 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
             if (noticeServers.length > 0) {
               yield* emitNotice(context, cursorBlockedMcpServersNotice(noticeServers));
             }
-            for (const update of pendingUpdates) {
-              yield* handleInteractionUpdate(context, update);
+            for (const { update, observedAtMs } of pendingUpdates) {
+              yield* handleInteractionUpdate(context, update, observedAtMs);
             }
 
             yield* sdkRun.wait.pipe(

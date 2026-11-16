@@ -39,6 +39,9 @@ export function keepUsage(
     ...summary,
     buckets: summary.buckets.filter(keep),
     ...(summary.turnTimings === undefined ? {} : { turnTimings: summary.turnTimings.filter(keep) }),
+    ...(summary.generationTimings === undefined
+      ? {}
+      : { generationTimings: summary.generationTimings.filter(keep) }),
   };
   for (const kind of USAGE_SERVER_PROMPT_KINDS) {
     const prompts = summary[kind];

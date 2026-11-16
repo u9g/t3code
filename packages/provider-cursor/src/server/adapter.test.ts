@@ -340,9 +340,57 @@ describe("CursorAdapter", () => {
       },
       contextFill: { usedTokens: 8_304, maxTokens: 200_000 },
     },
+    {
+      reason: "generation time excludes tools and pairs only timed output with its duration",
+      updates: [
+        { type: "step-started", stepId: 1 },
+        { type: "text-delta", text: "Checking." },
+        { type: "tool-requests-listed", callCount: 1 },
+        { type: "step-completed", stepId: 1, stepDurationMs: 99_000 },
+        { type: "step-started", stepId: 2 },
+        { type: "text-delta", text: "Done." },
+        { type: "step-completed", stepId: 2, stepDurationMs: 99_000 },
+        {
+          type: "turn-ended",
+          usage: { inputTokens: 10, outputTokens: 200, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        },
+        { type: "step-started", stepId: 3 },
+        { type: "text-delta", text: "Another answer." },
+        { type: "step-completed", stepId: 3, stepDurationMs: 99_000 },
+        {
+          type: "turn-ended",
+          usage: { inputTokens: 10, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        },
+        {
+          type: "turn-ended",
+          usage: { inputTokens: 10, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        },
+        { type: "step-started", stepId: 4 },
+        { type: "step-completed", stepId: 4, stepDurationMs: 99_000 },
+        { type: "turn-ended" },
+        { type: "step-started", stepId: 5 },
+        { type: "step-completed", stepId: 5, stepDurationMs: 99_000 },
+        { type: "step-started", stepId: 6 },
+        { type: "step-completed", stepId: 6, stepDurationMs: 660_000 },
+        {
+          type: "turn-ended",
+          usage: { inputTokens: 10, outputTokens: 1000, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        },
+        { type: "step-started", stepId: 7 },
+        { type: "step-completed", stepId: 7, stepDurationMs: 99_000 },
+        { type: "text-delta", text: "Missing request start." },
+        {
+          type: "turn-ended",
+          usage: { inputTokens: 10, outputTokens: 1000, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        },
+      ] satisfies ReadonlyArray<InteractionUpdate>,
+      failure: null,
+      generationUsage: { outputTokens: 300, generationMs: 6000 },
+      advances: Array.from({ length: 20 }, (_, index) => (index === 19 ? 660_000 : 1000)),
+    },
   ])(
     "ends the turn with $reason",
-    ({ updates = [], runError, rejectCause, resultText, failure, answers, usage, contextFill }) =>
+    ({ updates = [], runError, rejectCause, resultText, failure, answers, usage, contextFill, generationUsage, advances }) =>
       Effect.gen(function* () {
         const wait =
           rejectCause !== undefined
@@ -364,7 +412,10 @@ describe("CursorAdapter", () => {
           agentId: "native-cursor-failure",
           readContextUsage: Effect.succeed(contextFill),
           onSend: Effect.fn("CursorOutcome.onSend")(function* ({ emitDelta, agentId }) {
-            for (const update of updates) yield* emitDelta(update);
+            for (const [index, update] of updates.entries()) {
+              if (generationUsage !== undefined) yield* TestClock.adjust(advances?.[index] ?? 1000);
+              yield* emitDelta(update);
+            }
             return { agentId, runId: "native-cursor-run", wait, cancel: Effect.void };
           }),
         });
@@ -381,8 +432,9 @@ describe("CursorAdapter", () => {
             answers,
           );
         }
+        const completed = harness.providerTurns().find((turn) => turn.completedAt !== null);
+        assert.deepEqual(completed?.generationUsage, generationUsage);
         if (usage !== undefined) {
-          const completed = harness.providerTurns().find((t) => t.completedAt !== null);
           assert.isDefined(completed);
           assert.deepInclude(completed.turnTokenUsage, usage);
           assert.deepInclude(completed.tokenUsage, contextFill);

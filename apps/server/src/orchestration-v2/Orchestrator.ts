@@ -7781,6 +7781,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                     ? {}
                     : { titleRenamed: false }
                   : { title: command.title, titleRenamed: false }),
+                ...(command.icon === undefined ? {} : { icon: command.icon }),
                 ...(command.outcome === undefined
                   ? {}
                   : {

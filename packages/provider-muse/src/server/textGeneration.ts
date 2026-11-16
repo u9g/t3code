@@ -24,6 +24,7 @@ import { museModelCapabilities, resolveMuseReasoningEffort } from "./modelCatalo
 import { isMuseUsageLimitFailure } from "./usageLimits.ts";
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 import {
+  generatedThreadIcon,
   generatedThreadTitle,
   investigationUnsupported,
   timeoutResponse,
@@ -387,6 +388,7 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     return {
       title: yield* generatedThreadTitle(generated.title),
       ...("declined" in generated && generated.declined ? { declined: true } : {}),
+      ...generatedThreadIcon(generated.icon),
     };
   });
   const generateTranscriptionPostProcessing: ProviderTextGeneration["generateTranscriptionPostProcessing"] =

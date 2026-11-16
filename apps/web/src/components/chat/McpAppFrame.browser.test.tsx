@@ -12,6 +12,20 @@ import { fakeTimers, render } from "../../../test/render";
 
 const DOCUMENT_PROOF = "document-proof";
 
+const APP_HTML = injectMcpAppDocumentBootstrap(
+  `<script>
+addEventListener("message", (event) => {
+  const message = event.data;
+  if (typeof message === "string" && message.startsWith("height:")) {
+    const height = Number(message.slice("height:".length));
+    parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { height } }, "*");
+  }
+});
+parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized" }, "*");
+</script>`,
+  DOCUMENT_PROOF,
+);
+
 const sizeChanged = (height: number) =>
   `parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { height: ${height} } }, "*");`;
 const REPLACEMENT_URL = `data:text/html,${encodeURIComponent("<p>App documentation</p>")}`;
@@ -66,7 +80,57 @@ vi.mock(import("~/assets/longLivedAssetUrls"), () => ({
 import { McpAppFrame } from "./McpAppFrame";
 import { attachMcpAppDocumentLink } from "./mcpAppDocumentLink";
 
+const nextInitializedFrom = () =>
+  new Promise<MessageEventSource>((resolve) => {
+    const listen = (event: MessageEvent) => {
+      if (event.source === null || event.data?.method !== "ui/notifications/initialized") return;
+      window.removeEventListener("message", listen);
+      resolve(event.source);
+    };
+    window.addEventListener("message", listen);
+  });
+
+const renderDemoApp = (prefersBorder: boolean) =>
+  render(
+    <McpAppFrame
+      environmentId={EnvironmentId.make("environment")}
+      threadId={ThreadId.make("thread")}
+      conversationThreadId={ThreadId.make("thread")}
+      itemId={TurnItemId.make("item")}
+      revision="1"
+      app={{
+        attachmentId: "attachment",
+        server: "Demo",
+        tool: "show",
+        resourceUri: "ui://demo/app",
+        prefersBorder,
+      }}
+      onSendMessage={undefined}
+    />,
+  );
+
 describe("McpAppFrame", () => {
+  it.each([false, true])(
+    "takes no space at height 0 and restores its height (prefersBorder: %s)",
+    async (prefersBorder) => {
+      setup(APP_HTML);
+      const initialized = nextInitializedFrom();
+      await using screen = await renderDemoApp(prefersBorder);
+      const app = (await initialized) as Window;
+      const frame = screen.getByTitle("Demo app").element() as HTMLIFrameElement;
+      const box = frame.parentElement!.parentElement!;
+
+      app.postMessage("height:0", "*");
+      await expect.poll(() => box.getBoundingClientRect().height).toBe(0);
+      expect(box.hasAttribute("data-mcp-app-hidden")).toBe(true);
+
+      app.postMessage("height:200", "*");
+      await expect.poll(() => box.getBoundingClientRect().height).toBe(prefersBorder ? 202 : 200);
+      expect(frame.clientHeight).toBe(200);
+      expect(box.hasAttribute("data-mcp-app-hidden")).toBe(false);
+    },
+  );
+
   it("stops the bridge when the app navigates away", async () => {
     setup(NAVIGATING_APP_HTML);
     const element = () => (

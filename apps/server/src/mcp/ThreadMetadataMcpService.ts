@@ -72,7 +72,6 @@ function metadataCommand(input: {
         commandId: input.commandId,
         threadId: input.threadId,
         title: firstLineTitle(input.update.title) ?? input.update.title!,
-        titleSource: "agent",
       };
     case "regenerate_title":
       return {

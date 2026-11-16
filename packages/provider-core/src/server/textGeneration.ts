@@ -80,6 +80,8 @@ export interface ThreadTitleGenerationResult {
   needsRefinement?: boolean | undefined;
   /** The model would not title the thread, so `title` is not one. */
   declined?: boolean | undefined;
+  /** A kebab-case Lucide icon name for the thread, when the model picked one. */
+  icon?: string | undefined;
 }
 
 export interface ReviewGuideStackLayer {

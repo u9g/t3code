@@ -15,7 +15,6 @@ import type { OrchestrationV2ProviderSession } from "@t3tools/contracts/orchestr
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ProviderAdapterTurnInput } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Context from "effect/Context";
-import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -133,10 +132,7 @@ export interface CursorAgentSdkSendInput<Error> {
   readonly message: string | SDKUserMessage;
   readonly options?: Omit<SendOptions, "onDelta" | "signal">;
   readonly startSignal?: AbortSignal;
-  readonly onDelta?: (
-    update: InteractionUpdate,
-    observedAtMs?: number,
-  ) => Effect.Effect<void, Error>;
+  readonly onDelta?: (update: InteractionUpdate) => Effect.Effect<void, Error>;
   /** Runs `agent.summarize()` instead, which takes no message or options. */
   readonly summarize?: boolean;
   /** Continues the interrupted turn without sending a message. */
@@ -786,7 +782,6 @@ export const makeCursorAgentSdkRunner = Effect.fn("makeCursorAgentSdkRunner")(fu
         agentId: agent.agentId,
         send: Effect.fn("CursorAgentSdkSession.send")(function* (sendInput) {
           const context = yield* Effect.context();
-          const clock = yield* Clock.Clock;
           const options = loggedCursorSendOptions(sendInput.options);
           yield* sendInput.resume === true
             ? log({
@@ -812,17 +807,11 @@ export const makeCursorAgentSdkRunner = Effect.fn("makeCursorAgentSdkRunner")(fu
           }
 
           let callbacksReady = false;
-          const pendingUpdates: Array<{
-            readonly update: InteractionUpdate;
-            readonly observedAtMs: number;
-          }> = [];
+          const pendingUpdates: Array<InteractionUpdate> = [];
           let callbackFailure: { readonly cause: unknown } | undefined;
           let callbackChain = Promise.resolve();
           let runId = "";
-          const dispatchUpdate = (
-            update: InteractionUpdate,
-            observedAtMs = clock.currentTimeMillisUnsafe(),
-          ): Promise<void> => {
+          const dispatchUpdate = (update: InteractionUpdate): Promise<void> => {
             callbackChain = callbackChain
               .then(() => {
                 if (callbackFailure !== undefined) {
@@ -837,7 +826,7 @@ export const makeCursorAgentSdkRunner = Effect.fn("makeCursorAgentSdkRunner")(fu
                       runId,
                       update,
                     },
-                  }).pipe(Effect.andThen(sendInput.onDelta?.(update, observedAtMs) ?? Effect.void)),
+                  }).pipe(Effect.andThen(sendInput.onDelta?.(update) ?? Effect.void)),
                 );
               })
               .catch((cause) => {
@@ -854,12 +843,11 @@ export const makeCursorAgentSdkRunner = Effect.fn("makeCursorAgentSdkRunner")(fu
               ...sendInput.options,
               signal: startSignalFor(signal),
               onDelta: async ({ update }) => {
-                const observedAtMs = clock.currentTimeMillisUnsafe();
                 if (!callbacksReady) {
-                  pendingUpdates.push({ update, observedAtMs });
+                  pendingUpdates.push(update);
                   return;
                 }
-                await dispatchUpdate(update, observedAtMs);
+                await dispatchUpdate(update);
               },
             };
             if (sendInput.resume !== true) return agent.send(sendInput.message, options);
@@ -956,9 +944,9 @@ export const makeCursorAgentSdkRunner = Effect.fn("makeCursorAgentSdkRunner")(fu
             },
           });
           callbacksReady = true;
-          for (const { update, observedAtMs } of pendingUpdates) {
+          for (const update of pendingUpdates) {
             yield* Effect.tryPromise({
-              try: () => dispatchUpdate(update, observedAtMs),
+              try: () => dispatchUpdate(update),
               catch: (cause) => runnerError(cause, "run.onDelta"),
             });
           }

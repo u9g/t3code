@@ -407,39 +407,6 @@ describe("CursorAgentSdkRunner", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
-  it.effect("preserves arrival times for updates buffered while a run starts", () =>
-    Effect.gen(function* () {
-      let nowMs = 1000;
-      const clock = yield* Clock.Clock;
-      const originalSend = cursorSdkMock.send.getMockImplementation()!;
-      cursorSdkMock.send.mockImplementationOnce(async (message, options) => {
-        await options.onDelta?.({ update: { type: "step-started", stepId: 1 } });
-        nowMs += 2000;
-        await options.onDelta?.({ update: { type: "tool-requests-listed", callCount: 1 } });
-        nowMs += 3000;
-        return originalSend(message, {});
-      });
-      const runner = yield* CursorAgentSdk.CursorAgentSdkRunner;
-      const session = yield* runner.open({
-        operation: "create",
-        options: {},
-        threadId: ThreadId.make("timed-buffer"),
-        providerSessionId: ProviderSessionId.make("timed-buffer"),
-      });
-      const times: Array<number | undefined> = [];
-      const run = yield* session
-        .send({
-          message: "hello",
-          onDelta: (_update, observedAtMs) => Effect.sync(() => times.push(observedAtMs)),
-        })
-        .pipe(
-          Effect.provideService(Clock.Clock, { ...clock, currentTimeMillisUnsafe: () => nowMs }),
-        );
-      yield* run.wait;
-      assert.deepEqual(times, [1000, 3000]);
-    }).pipe(Effect.provide(layerTest)),
-  );
-
   it.effect("forwards Run.steer and reports a missing method as a follow-up", () =>
     Effect.gen(function* () {
       cursorSdkMock.runSteer.mockClear();

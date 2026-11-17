@@ -106,6 +106,12 @@ export const DEFAULT_KEYBINDINGS: ReadonlyArray<KeybindingRule> = [
     when: "!terminalFocus && !previewFocus && (!editableFocus || (composerFocus && composerEmpty))",
   },
   { key: "mod+shift+enter", command: "thread.steerQueuedMessage", when: "!terminalFocus" },
+  // An empty composer leaves the chord to steering the queued message; drafts have no side chats.
+  {
+    key: "mod+shift+enter",
+    command: "composer.sendSideChat",
+    when: "composerFocus && !composerEmpty && !draftThreadRoute",
+  },
   { key: "alt+arrowup", command: "thread.editQueuedMessage", when: "composerFocus" },
   { key: "mod+enter", command: "composer.sendAlternate", when: "composerFocus && turnRunning" },
   {

@@ -35,7 +35,7 @@ export type ComposerSlashCommand =
   | "clear"
   | "fork"
   | "wrapped";
-export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
+export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate" | "sideChat";
 
 /** Past a space, an `@` search that no name fits may be prose, so it shows no menu and owns no keys. */
 export function isComposerMenuShown(trigger: ComposerTrigger | null, itemCount: number): boolean {
@@ -117,7 +117,8 @@ export function composerSubmissionIntentForKey(input: {
             candidate === "composer.sendAlternate" ||
             candidate === "composer.sendBackground" ||
             candidate === "composer.sendAndNewThread" ||
-            candidate === "composer.sendAndNextThread",
+            candidate === "composer.sendAndNextThread" ||
+            candidate === "composer.sendSideChat",
         }),
     readContext: () => ({
       ...(typeof input.context === "function" ? input.context() : input.context),
@@ -126,12 +127,14 @@ export function composerSubmissionIntentForKey(input: {
       draftThreadRoute: input.isDraftThread,
       turnRunning: input.isRunning === true,
       composerRequiresModifier: composerRequiresModifier(input.sendShortcut, input.prompt ?? ""),
+      composerEmpty: (input.prompt ?? "").trim() === "",
     }),
   });
   if (command === "composer.sendAlternate" && input.isRunning) return "alternate";
   if (command === "composer.sendBackground" && input.isDraftThread) return "background";
   if (command === "composer.sendAndNewThread" && !input.isDraftThread) return "background";
   if (command === "composer.sendAndNextThread" && !input.isDraftThread) return "next";
+  if (command === "composer.sendSideChat") return "sideChat";
   // `useChatShortcuts` consumes `thread.steerQueuedMessage` whenever a queued message exists,
   // so reaching here means the queue is empty.
   if (

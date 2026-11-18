@@ -721,7 +721,7 @@ function UsageOverview({
                     },
                   )}`}
                   {metric === "turns" &&
-                    ` · ${gt`${{ scheduled · ${{ delegated: formatCount(merged.delegatedPrompts, locale) }} delegated: formatCount(merged.scheduledPrompts, locale) }} scheduled · ${{ delegated: formatCount(merged.delegatedPrompts, locale) }} delegated`}`}
+                    ` · ${gt`${{ scheduled: formatCount(merged.scheduledPrompts, locale) }} scheduled · ${{ delegated: formatCount(merged.delegatedPrompts, locale) }} delegated`}`}
                 </span>
                 {metric === "cost" && ` · ${gt`API estimate`}`}
               </span>
@@ -802,9 +802,10 @@ function UsageOverview({
                   >
                     {awaitingData
                       ? "-"
-                      : formatUsageMetric(metric, locale)(
-                          totals === undefined ? 0 : usageMetricValue(totals, metric),
-                        )}
+                      : formatUsageMetric(
+                          metric,
+                          locale,
+                        )(totals === undefined ? 0 : usageMetricValue(totals, metric))}
                   </dd>
                 </dl>
                 <p

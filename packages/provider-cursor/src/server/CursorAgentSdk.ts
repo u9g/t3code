@@ -3,6 +3,8 @@ import type {
   AgentOptions,
   CursorAgentPlatform,
   InteractionUpdate,
+  LocalSubagentResourceProviderFields,
+  LocalSubagentResourceProviderOptions,
   Run,
   RunRecord,
   RunResult,
@@ -687,6 +689,29 @@ async function forwardSummaries(run: Run, forward: (update: InteractionUpdate) =
   }
 }
 
+// The local SDK reads this callback even though its public options omit it.
+interface CursorResourceProviderFields extends LocalSubagentResourceProviderFields {
+  readonly shellExtraEnvProvider?: () => Record<string, string>;
+}
+
+function cursorThreadShellResources(
+  options: LocalSubagentResourceProviderOptions | undefined,
+  threadId: ThreadId,
+): LocalSubagentResourceProviderOptions {
+  const withThreadId = (
+    fields: CursorResourceProviderFields = {},
+  ): CursorResourceProviderFields => ({
+    ...fields,
+    shellExtraEnvProvider: () => ({
+      ...fields.shellExtraEnvProvider?.(),
+      T3CODE_THREAD_ID: threadId,
+    }),
+  });
+  return typeof options === "function"
+    ? async (context) => withThreadId(await options(context))
+    : withThreadId(options);
+}
+
 export const makeCursorAgentSdkRunner = Effect.fn("makeCursorAgentSdkRunner")(function* (
   protocolLoggerFor: (input: CursorAgentSdkOpenInput) => CursorAgentSdkProtocolLogger | undefined,
   /** Keeps agents' history under this home when the process runs with another one. */
@@ -853,11 +878,23 @@ export const makeCursorAgentSdkRunner = Effect.fn("makeCursorAgentSdkRunner")(fu
         ownedStoreLease === undefined ? input.options.local?.store : ownedStoreLease.store;
       // Set on the agent because `agent.summarize()` takes no options. An agent runs one turn at a time.
       let connectionListener: ((state: SDKConnectionState) => void) | undefined;
+      const local = input.options.local;
       const effectiveOptions: AgentOptions = {
         ...input.options,
         local: {
-          ...input.options.local,
+          ...local,
           ...(effectiveStore === undefined ? {} : { store: effectiveStore }),
+          resourceProviderOptions: cursorThreadShellResources(
+            local?.resourceProviderOptions,
+            input.threadId,
+          ),
+          subagentInherit: {
+            ...local?.subagentInherit,
+            resourceProviderOptions: cursorThreadShellResources(
+              local?.subagentInherit?.resourceProviderOptions,
+              input.threadId,
+            ),
+          },
           onConnectionStateChange: (state) => connectionListener?.(state),
         },
       };

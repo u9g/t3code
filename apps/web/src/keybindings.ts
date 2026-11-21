@@ -2,7 +2,7 @@ import {
   type KeybindingCommand,
   type KeybindingShortcut,
   type KeybindingWhenNode,
-  type ResolvedKeybindingRule,
+  ResolvedKeybindingRule,
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
   type ResolvedKeybindingsConfig,
   THREAD_JUMP_KEYBINDING_COMMANDS,
@@ -10,6 +10,7 @@ import {
   type ThreadJumpKeybindingCommand,
 } from "@t3tools/contracts";
 import {
+  compileResolvedKeybindingRule,
   createKeybindingShortcutMatcher,
   duplicateSymbolLetterKey,
   isMacPlatform,
@@ -22,6 +23,7 @@ import {
   type ShortcutKeyboardLayoutMap,
   shortcutKeyFromEvent as sharedShortcutKeyFromEvent,
 } from "@t3tools/shared/keybindings";
+import * as Schema from "effect/Schema";
 import { isElectron } from "./env";
 import { isEditableFocused } from "./lib/editableFocus";
 import { projectScriptIdFromCommand } from "./projectScripts";
@@ -112,12 +114,30 @@ function evaluateWhenNode(node: KeybindingWhenNode, context: ShortcutMatchContex
   }
 }
 
+const legacySideChatBinding = compileResolvedKeybindingRule({
+  key: "mod+shift+enter",
+  command: "composer.sendSideChat",
+  when: "composerFocus && !composerEmpty && !draftThreadRoute",
+});
+const sameResolvedKeybinding = Schema.toEquivalence(ResolvedKeybindingRule);
+
 function matchesWhenClause(
-  whenAst: KeybindingWhenNode | undefined,
+  binding: ResolvedKeybindingRule,
   context: ShortcutMatchContext,
 ): boolean {
-  if (!whenAst) return true;
-  return evaluateWhenNode(whenAst, context);
+  if (!binding.whenAst) return true;
+  // The saved fork default used composerEmpty to mean blank prompt text.
+  if (
+    binding.command === "composer.sendSideChat" &&
+    legacySideChatBinding &&
+    sameResolvedKeybinding(binding, legacySideChatBinding)
+  ) {
+    return evaluateWhenNode(binding.whenAst, {
+      ...context,
+      composerEmpty: !context.composerHasPrompt,
+    });
+  }
+  return evaluateWhenNode(binding.whenAst, context);
 }
 
 export function shortcutConflictKey(
@@ -176,7 +196,7 @@ export function effectiveShortcutsForCommand(
     if (!binding) continue;
     const key = binding.shortcut.key;
     if (boundKeys === null ? key !== singleKey : !boundKeys.has(key)) continue;
-    if (!matchesWhenClause(binding.whenAst, context)) continue;
+    if (!matchesWhenClause(binding, context)) continue;
 
     const shortcut = shortcutForContext(binding, context);
     const conflictKey = shortcutConflictKey(shortcut, platform);
@@ -311,7 +331,7 @@ function matchShortcutCommand(
     const bindingContext = readContext();
     const contextDependent = resolveShortcutForComposerModifier(binding, true) !== binding.shortcut;
     if (contextDependent && !matchesEvent(shortcutForContext(binding, bindingContext))) continue;
-    if (!matchesWhenClause(binding.whenAst, bindingContext)) continue;
+    if (!matchesWhenClause(binding, bindingContext)) continue;
     return binding.command;
   }
   return null;

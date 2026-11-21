@@ -3520,6 +3520,7 @@ export default function ChatView(props: ChatViewProps) {
         prompt: promptRef.current,
       }),
       composerRequiresModifier: composerRequiresModifier(settings.sendShortcut, promptRef.current),
+      composerHasPrompt: promptRef.current.trim().length > 0,
       isWeb: !isElectron,
       isDesktop: isElectron,
     };

@@ -99,6 +99,7 @@ it.effect("list includes delegated threads across pages and still leaves out sub
     const subagent = { ...item("child"), parentThreadId: "root", relationshipToParent: "subagent" };
     using _session = vi.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
       Effect.succeed({
+        listTools: () => Effect.die("unexpected tools/list call"),
         call: (tool, args) => {
           if (tool === "t3_project_list")
             return Effect.succeed({

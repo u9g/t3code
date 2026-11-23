@@ -59,6 +59,7 @@ const runCli = (args: ReadonlyArray<string>, call: McpToolSession["call"]) =>
     ]).pipe(
       Effect.provideService(ThreadToolSessionConnector, () =>
         Effect.succeed({
+          listTools: () => Effect.die("unexpected tools/list call"),
           call: (tool, input) => {
             calls.push(input);
             return call(tool, input);

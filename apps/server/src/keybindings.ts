@@ -181,6 +181,38 @@ function hasSameShortcutContext(left: KeybindingRule, right: KeybindingRule): bo
   return leftContext === rightContext;
 }
 
+function shortcutKey(rule: KeybindingRule): string | null {
+  const parsed = parseKeybindingShortcut(rule.key);
+  return parsed ? encodeShortcut(parsed) : null;
+}
+
+/**
+ * Backfilled defaults go before persisted rules so custom shortcuts win overlapping conditions.
+ * A default that follows another default on the same chord goes right after that default's saved
+ * copy instead, because later rules win and the defaults' own order sets their precedence.
+ */
+function insertBackfilledDefaults(
+  persisted: ReadonlyArray<{ readonly rule: KeybindingRule; readonly value: unknown }>,
+  backfilled: ReadonlyArray<KeybindingRule>,
+): ReadonlyArray<unknown> {
+  const front: KeybindingRule[] = [];
+  const result = [...persisted];
+  for (const rule of backfilled) {
+    const chord = shortcutKey(rule);
+    const position = DEFAULT_KEYBINDINGS.indexOf(rule);
+    const earlierOnChord =
+      chord === null || position < 0
+        ? []
+        : DEFAULT_KEYBINDINGS.slice(0, position).filter((entry) => shortcutKey(entry) === chord);
+    const anchor = result.findLastIndex((entry) =>
+      earlierOnChord.some((earlier) => isSameKeybindingRule(entry.rule, earlier)),
+    );
+    if (anchor < 0) front.push(rule);
+    else result.splice(anchor + 1, 0, { rule, value: rule });
+  }
+  return [...front, ...result.map(({ value }) => value)];
+}
+
 function keybindingRuleFromInput(input: ServerRemoveKeybindingInput): KeybindingRule {
   return input.when === undefined
     ? { key: input.key, command: input.command }
@@ -626,7 +658,6 @@ const make = Effect.gen(function* () {
         }
       }
 
-      // Put defaults before persisted rules so custom shortcuts win overlapping conditions.
       const availableSlots = Math.max(0, MAX_KEYBINDINGS_COUNT - customConfig.length);
       const defaultsToAppend = missingDefaults.slice(0, availableSlots);
       const skippedDefaults = missingDefaults.slice(availableSlots);
@@ -642,12 +673,12 @@ const make = Effect.gen(function* () {
       );
       if (defaultsToAppend.length > 0 || replacements.length > 0) {
         // With no issues every entry decoded, so the written-back raw entries line up by index.
-        const updatedConfig = customConfig.map(
-          (entry, index) =>
-            replacements.find((late) => isSameKeybindingRule(entry, late.match))?.replaceWith ??
-            runtimeConfig.entries[index],
-        );
-        yield* writeConfigAtomically([...defaultsToAppend, ...updatedConfig]);
+        const updatedConfig = customConfig.map((entry, index) => {
+          const replacement = replacements.find((late) => isSameKeybindingRule(entry, late.match))
+            ?.replaceWith;
+          return { rule: replacement ?? entry, value: replacement ?? runtimeConfig.entries[index] };
+        });
+        yield* writeConfigAtomically(insertBackfilledDefaults(updatedConfig, defaultsToAppend));
         yield* reloadAndEmitIfChanged;
       }
       const settledLateDefaults = pendingLateDefaults.filter(

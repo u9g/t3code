@@ -71,6 +71,25 @@ const writeFirefoxCookieDatabase = (
     database.close();
   });
 
+describe("isSourceRunning", () => {
+  it.effect.skipIf(!symlinksSupported)(
+    "lets a running Chromium's cookies be read outside Windows",
+    () =>
+      run(
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const context = yield* withSourceHome();
+          yield* fileSystem.symlink(
+            "host-that-does-not-exist-1234",
+            `${userDataDirectory(context)}/SingletonLock`,
+          );
+
+          assert.isFalse(yield* isSourceRunning(helium, context));
+        }),
+      ),
+  );
+});
+
 describe("isSourceInstalled", () => {
   it.effect.each([["chrome", "google-chrome", undefined]] as const)(
     "discovers Linux %s profiles in %s with config home %s",

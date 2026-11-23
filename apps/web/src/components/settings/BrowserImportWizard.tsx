@@ -150,6 +150,7 @@ export function BrowserImportWizard({
         ) : step.step === "done" ? (
           <DoneStep
             {...step}
+            sourceName={source.name}
             destinationEnvironmentName={destinationEnvironmentName}
             onClose={onClose}
           />
@@ -552,6 +553,7 @@ function DoneStep({
   skipped,
   skippedDomains,
   targetName,
+  sourceName,
   destinationEnvironmentName,
   onClose,
 }: {
@@ -559,6 +561,7 @@ function DoneStep({
   readonly skipped: number;
   readonly skippedDomains: ReadonlyArray<string>;
   readonly targetName: string;
+  readonly sourceName: string;
   readonly destinationEnvironmentName: string;
   readonly onClose: () => void;
 }) {
@@ -600,7 +603,10 @@ function DoneStep({
               : gt`Added to ${{ target: targetName }} for ${{ environment }}.`
             : skipped > 0
               ? gt`No cookies were imported for ${{ environment }}.`
-              : gt`There were no cookies to import for ${{ environment }}.`}
+              : gt`There were no cookies to import for ${{ environment }}.`}{" "}
+          {imported > 0
+            ? gt`${{ target: targetName }} now stays in sync with ${{ browser: sourceName }}. Clear its cookies to stop.`
+            : null}
         </DialogDescription>
       </DialogHeader>
       {skippedDomains.length > 0 ? (

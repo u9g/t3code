@@ -38,6 +38,7 @@ describe("mergeAnsweredUsage", () => {
           canReadDiagnostics: true,
           isConnected: true,
           error: null,
+          accessRequests: [],
           summary,
         },
       ],

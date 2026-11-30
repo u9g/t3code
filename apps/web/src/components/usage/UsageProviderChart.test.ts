@@ -71,16 +71,26 @@ describe("buildChart", () => {
         day: "2026-08-01",
         costUsd: 2,
         totalTokens: 2,
-        byProvider: new Map([["claude" as const, { costUsd: 2, totalTokens: 2 }]]),
+        prompts: 2,
+        scheduledPrompts: 0,
+        delegatedPrompts: 0,
+        byProvider: new Map([
+          [
+            "claude" as const,
+            { costUsd: 2, totalTokens: 2, prompts: 2, scheduledPrompts: 0, delegatedPrompts: 0 },
+          ],
+        ]),
       },
     ],
   ]);
 
-  it("keeps token ticks on whole counts for low-volume periods", () => {
+  it("keeps token and turn ticks on whole counts for low-volume periods", () => {
     const tokens = buildChart(["2026-08-01"], byDay, "tokens", ["claude"], new Set());
+    const turns = buildChart(["2026-08-01"], byDay, "turns", ["claude"], new Set());
     const cost = buildChart(["2026-08-01"], byDay, "cost", ["claude"], new Set());
 
     expect(tokens.scale.ticks).toEqual([0, 1, 2]);
+    expect(turns.scale.ticks).toEqual([0, 1, 2]);
     expect(cost.scale.ticks).toEqual([0, 0.5, 1, 1.5, 2]);
   });
 
@@ -92,7 +102,21 @@ describe("buildChart", () => {
           day: "2026-08-01",
           costUsd: 0.01,
           totalTokens: 10,
-          byProvider: new Map([["claude" as const, { costUsd: 0.01, totalTokens: 10 }]]),
+          prompts: 0,
+          scheduledPrompts: 0,
+          delegatedPrompts: 0,
+          byProvider: new Map([
+            [
+              "claude" as const,
+              {
+                costUsd: 0.01,
+                totalTokens: 10,
+                prompts: 0,
+                scheduledPrompts: 0,
+                delegatedPrompts: 0,
+              },
+            ],
+          ]),
         },
       ],
     ]);

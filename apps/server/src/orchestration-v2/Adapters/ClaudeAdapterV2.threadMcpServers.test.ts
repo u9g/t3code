@@ -73,17 +73,34 @@ const T3_CODE_SERVER = {
 describe("claudeMcpQueryOverrides with thread MCP servers", () => {
   const threadId = ThreadId.make("thread-mcp-overrides");
 
-  it("adds them beside t3-code and pre-approves their tools", () => {
+  it("keeps configured tools and pre-approves the explicitly supplied servers", () => {
+    const configuredUrl = "https://settings.example.test/mcp";
+    const configuredTransport = { type: "http", url: configuredUrl, headers: [] } as const;
     assert.deepEqual(
       ClaudeAdapterV2.claudeMcpQueryOverrides({
-        mcpSession: mcpSessionFor(threadId),
+        mcpSession: {
+          ...mcpSessionFor(threadId),
+          tools: {
+            servers: [
+              { name: "configured", transport: configuredTransport },
+              { name: "gem", transport: configuredTransport },
+            ],
+            disabledSkills: ["review"],
+            fingerprint: "configured-tools",
+          },
+        },
         threadMcpServers: GEM,
         readOnlySandbox: false,
         allowedTools: ["Read"],
       }),
       {
         allowedTools: ["Read", ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD, "mcp__gem__*"],
-        mcpServers: { ...GEM, "t3-code": T3_CODE_SERVER },
+        mcpServers: {
+          configured: { type: "http", url: configuredUrl, headers: {} },
+          ...GEM,
+          "t3-code": T3_CODE_SERVER,
+        },
+        sdkSettings: { skillOverrides: { review: "off" } },
       },
     );
   });

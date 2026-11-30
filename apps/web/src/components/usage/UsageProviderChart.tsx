@@ -252,8 +252,8 @@ function buildChart(
   loadingProviders: ReadonlySet<UsageProviderKind>,
 ) {
   const columns = buildPeriodColumns(periods, byPeriod, metric);
-  // Labels show whole tokens or whole cents, so finer steps would repeat a label.
-  const scale = chartScale(columns, loadingProviders, metric === "tokens" ? 1 : 0.01);
+  // Labels show whole tokens, turns, or cents.
+  const scale = chartScale(columns, loadingProviders, metric === "cost" ? 0.01 : 1);
   const stepX = periods.length < 2 ? 0 : VIEW_WIDTH / (periods.length - 1);
   const paths = providers.map((provider) => {
     const slot = PROVIDER_ORDER.indexOf(provider);
@@ -351,13 +351,17 @@ function UsageChartTooltip({
       })}
       {showScheduled ? (
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">Scheduled</span>
+          <span className="text-muted-foreground">
+            <T>Scheduled</T>
+          </span>
           <span className="text-foreground tabular-nums">{format(column?.scheduled ?? 0)}</span>
         </div>
       ) : null}
       {showDelegated ? (
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">Delegated</span>
+          <span className="text-muted-foreground">
+            <T>Delegated</T>
+          </span>
           <span className="text-foreground tabular-nums">{format(column?.delegated ?? 0)}</span>
         </div>
       ) : null}

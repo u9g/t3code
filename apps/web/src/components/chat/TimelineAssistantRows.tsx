@@ -6,7 +6,6 @@ import {
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
-import { WEB_EMBED_LINKS } from "@t3tools/shared/webEmbedLinks";
 import { MessageId, type TurnItemId } from "@t3tools/contracts";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import { agentWorkingDirectories } from "@t3tools/client-runtime/workspace-basename-lookup";
@@ -28,8 +27,6 @@ import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
 import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "~/components/ui/preview-card";
 import {
-  collapsedFocusLinks,
-  extractFocusIntro,
   extractFocusLinks,
   focusLinkParagraphs,
   splitFocusSections,
@@ -90,37 +87,19 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   );
   const text = liveText ?? row.message.text;
   const readAloudId = `${ctx.routeThreadKey}:${row.message.id}`;
-  const focusModeEnabled =
-    useClientSettings((settings) => settings.focusModeEnabled) &&
-    ctx.focusLastReplyId !== row.message.id;
+  const focusModeEnabled = useClientSettings((settings) => settings.focusModeEnabled);
   const focusExpanded = useFocusExpandedStore((store) => store.ids.has(row.message.id));
   const setFocusExpandedFor = useFocusExpandedStore((store) => store.setExpanded);
   const setFocusExpanded = (expanded: boolean) => setFocusExpandedFor(row.message.id, expanded);
-  const focusLinks = focusModeEnabled && !row.assistantCopyStreaming ? extractFocusLinks(text) : [];
   const previousReply = focusModeEnabled && ctx.focusPreviousReplyIds.has(row.message.id);
-  const focusIntro =
+  const focusLinks =
     focusModeEnabled && !row.assistantCopyStreaming && !previousReply
-      ? extractFocusIntro(row.message.text)
-      : null;
-  const collapsible =
-    previousReply ||
-    focusLinks.length > 0 ||
-    (focusIntro !== null && focusIntro !== row.message.text.trim());
+      ? extractFocusLinks(text)
+      : [];
+  const collapsible = previousReply || focusLinks.length > 0;
   const focused = collapsible && !focusExpanded;
-  // A collapsed reply still shows the Claude artifacts and Notion pages it links, as embeds.
-  const pageLinks = focused
-    ? [...new Set(Array.from(text.matchAll(WEB_EMBED_LINKS), (match) => match[0]))].filter(
-        (link) => focusIntro === null || !focusIntro.includes(link),
-      )
-    : [];
   const messageText = focused
-    ? [
-        ...(focusIntro === null ? [] : [focusIntro, ""]),
-        ...focusLinkParagraphs(collapsedFocusLinks(focusLinks, focusIntro, previousReply)).flatMap(
-          (paragraph) => [paragraph, ""],
-        ),
-        ...(previousReply ? [] : pageLinks.flatMap((link) => ["", link])),
-      ].join("\n")
+    ? focusLinkParagraphs(focusLinks).join("\n\n")
     : !row.message.streaming && !row.suppressEmptyResponse && text.trim().length === 0
       ? gt`(empty response)`
       : text;
@@ -212,7 +191,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
                   );
                   return (
                     <div key={`${section.heading}\n${section.body}`}>
-                      {open || !section.body ? (
+                      {!section.body ? (
                         heading
                       ) : (
                         <FocusPreviewCard trigger={heading}>

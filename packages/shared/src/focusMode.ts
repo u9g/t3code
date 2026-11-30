@@ -18,24 +18,6 @@ export function extractFocusLinks(text: string): ReadonlyArray<string> {
   return [...links];
 }
 
-export function isFocusVideoLink(link: string): boolean {
-  return /\.mp4(?:[?#)]|$)/iu.test(link);
-}
-
-/**
- * Links a collapsed reply shows above its "Show full reply" control: every link the intro does not
- * already carry. An earlier reply, which shows no intro, keeps its GitHub links but not its videos.
- */
-export function collapsedFocusLinks(
-  links: ReadonlyArray<string>,
-  intro: string | null,
-  previous: boolean,
-): ReadonlyArray<string> {
-  return links.filter(
-    (link) => !(previous && isFocusVideoLink(link)) && !(intro?.includes(link) ?? false),
-  );
-}
-
 /** Adjacent PR links share a paragraph so the inline stack map can render them together. */
 export function focusLinkParagraphs(links: ReadonlyArray<string>): ReadonlyArray<string> {
   const paragraphs: Array<string> = [];
@@ -50,17 +32,6 @@ export function focusLinkParagraphs(links: ReadonlyArray<string>): ReadonlyArray
     previousWasPullRequest = isPullRequest;
   }
   return paragraphs;
-}
-
-/** The reply's first prose paragraph: headings, lists, quotes, tables and code blocks are skipped. */
-export function extractFocusIntro(text: string): string | null {
-  for (const block of text.split(/\n\s*\n/u)) {
-    const trimmed = block.trim();
-    if (trimmed.length === 0) continue;
-    if (/^(#{1,6}\s|```|~~~|[-*+]\s|\d+[.)]\s|>|\|)/u.test(trimmed)) continue;
-    return trimmed;
-  }
-  return null;
 }
 
 export interface FocusSection {

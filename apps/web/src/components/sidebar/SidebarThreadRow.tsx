@@ -829,7 +829,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     (threads) => threads.has(thread.id),
   );
   // This thread's agent is waiting on the secretgate Touch ID prompt on screen.
-  const awaitsTouchId = useSecretGatePromptThreadId(thread.environmentId) === thread.id;
+  const awaitsTouchId =
+    useSecretGatePromptThreadId(props.preview ? null : thread.environmentId) === thread.id;
   const { leaseLiveStatus: leased, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(
     props.isActive,
   );

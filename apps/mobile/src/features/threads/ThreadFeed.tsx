@@ -213,12 +213,7 @@ import {
 } from "../../native/SelectableMarkdownText";
 
 import { AppText as Text } from "../../components/ui/AppText";
-import {
-  collapsedFocusLinks,
-  extractFocusIntro,
-  extractFocusLinks,
-  splitFocusSections,
-} from "@t3tools/shared/focusMode";
+import { extractFocusLinks, splitFocusSections } from "@t3tools/shared/focusMode";
 import { VideoPreviewModal, type VideoPreviewSource } from "../../components/ui/VideoPreviewModal";
 import { markdownFileEmbedLabel, resolveMarkdownMediaPreview } from "../../lib/markdownMedia";
 import {
@@ -2028,10 +2023,6 @@ function RunFoldButton({
   );
 }
 
-/**
- * Focus mode for one finished assistant reply. Earlier replies collapse to their GitHub links and a
- * "Show full reply" control; the rest of the latest turn collapses to its first paragraph and its links, and the thread's final reply is never collapsed. A reply with neither collapses to its headings, which a tap opens one at a time.
- */
 function FocusAssistantMarkdown(props: {
   readonly text: string;
   readonly previous: boolean;
@@ -2039,15 +2030,11 @@ function FocusAssistantMarkdown(props: {
 }) {
   const [expanded, setExpanded] = useState(false);
   const [openSections, setOpenSections] = useState<ReadonlySet<number>>(() => new Set());
-  const links = extractFocusLinks(props.text);
-  const intro = props.previous ? null : extractFocusIntro(props.text);
+  const links = props.previous ? [] : extractFocusLinks(props.text);
 
-  if (props.previous || links.length > 0 || (intro !== null && intro !== props.text.trim())) {
+  if (props.previous || links.length > 0) {
     // Blank lines keep each link on its own line: the native renderer joins single newlines.
-    const summary = [
-      ...(intro === null ? [] : [intro]),
-      ...collapsedFocusLinks(links, intro, props.previous),
-    ].join("\n\n");
+    const summary = links.join("\n\n");
     return (
       <>
         {expanded
@@ -2061,7 +2048,7 @@ function FocusAssistantMarkdown(props: {
           className="py-1"
         >
           <Text className="text-xs text-foreground-muted">
-            {expanded ? "Collapse reply" : "Show full reply"}
+            {expanded ? <T>Collapse reply</T> : <T>Show full reply</T>}
           </Text>
         </Pressable>
       </>
@@ -2124,7 +2111,6 @@ function renderFeedEntry(
     readonly terminalAssistantMessageIds: ReadonlySet<string>;
     readonly focusModeEnabled: boolean;
     readonly focusPreviousReplyIds: ReadonlySet<string>;
-    readonly focusLastReplyId: string | null;
     readonly unsettledTurnId: RunId | null;
     readonly compactionLabelsByEntryId: ReadonlyMap<string, { title: string; compacting: string }>;
     readonly failedRunIds: ReadonlySet<RunId>;
@@ -2842,7 +2828,6 @@ function renderFeedEntry(
           <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
             {props.focusModeEnabled &&
             message.role === "assistant" &&
-            message.id !== props.focusLastReplyId &&
             !message.streaming &&
             !assistantTurnStillInProgress ? (
               <FocusAssistantMarkdown
@@ -4187,15 +4172,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     }
     return ids;
   })();
-  // The thread's final message, when it is an assistant reply, is never collapsed.
-  const focusLastReplyId = (() => {
-    for (let index = props.feed.length - 1; index >= 0; index--) {
-      const entry = props.feed[index];
-      if (entry?.type !== "message") continue;
-      return entry.message.role === "assistant" ? entry.message.id : null;
-    }
-    return null;
-  })();
   // An interrupted run unfolds; a run that is no longer latest folds back.
   const [previousLatestRun, setPreviousLatestRun] = useState(props.latestRun);
   if (previousLatestRun !== props.latestRun) {
@@ -4589,7 +4565,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             terminalAssistantMessageIds,
             focusModeEnabled,
             focusPreviousReplyIds,
-            focusLastReplyId,
             unsettledTurnId,
             compactionLabelsByEntryId,
             failedRunIds,

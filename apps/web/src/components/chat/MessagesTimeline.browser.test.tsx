@@ -274,6 +274,65 @@ function setup({ scheduledTasks = [] as ReadonlyArray<{ id: string; title: strin
 const TASK_ID = ScheduledTaskId.make("task-1");
 const AUTOMATION_PROMPT = "Triage the inbox\n\nLabel every new issue and close duplicates.";
 
+describe("MessagesTimeline focus mode", () => {
+  it("hides older replies and keeps only links in the latest finished reply", async () => {
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, focusModeEnabled: true });
+    onTestFinished(() => __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS));
+    const oldLink = "https://github.com/acme/app/issues/1";
+    const latestLink = "https://github.com/acme/app/issues/2";
+    await using screen = await renderTimeline([
+      message("First prompt", {}, "focus-first-prompt"),
+      message(`Older reply body.\n\n${oldLink}`, { role: "assistant" }, "focus-older-reply"),
+      message("Latest prompt", {}, "focus-latest-prompt"),
+      message(`Latest reply body.\n\n${latestLink}`, { role: "assistant" }, "focus-latest-reply"),
+    ]);
+
+    expect(screen.text()).not.toContain("Older reply body.");
+    expect(screen.text()).not.toContain("Latest reply body.");
+    expect(screen.container.querySelector(`a[href="${oldLink}"]`)).toBeNull();
+    expect(screen.container.querySelector(`a[href="${latestLink}"]`)).not.toBeNull();
+
+    const [olderReply] = screen.buttons("Show full reply");
+    await userEvent.hover(olderReply!);
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="preview-card-positioner"][data-side="right"]')
+          ?.textContent,
+      ).toContain("Older reply body."),
+    );
+    await click(olderReply!);
+    expect(screen.text()).toContain("Older reply body.");
+  });
+
+  it("keeps the text before the first heading and previews or opens the section", async () => {
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, focusModeEnabled: true });
+    onTestFinished(() => __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS));
+    await using screen = await renderTimeline([
+      message("Prompt", {}, "focus-heading-prompt"),
+      message(
+        "Reply introduction.\n\n## Results\n\nSection body.",
+        { role: "assistant" },
+        "focus-heading-reply",
+      ),
+    ]);
+
+    expect(screen.text()).toContain("Reply introduction.");
+    expect(screen.text()).not.toContain("Section body.");
+    const heading = screen.button("Results");
+    await userEvent.hover(heading);
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="preview-card-positioner"][data-side="right"]')
+          ?.textContent,
+      ).toContain("Section body."),
+    );
+    await click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    expect(heading.classList.contains("underline")).toBe(true);
+    expect(screen.text()).toContain("Section body.");
+  });
+});
+
 describe("MessagesTimeline work rows", () => {
   it.each([
     { targetEnvironment: ENVIRONMENT_ID, href: `/${ENVIRONMENT_ID}/older-thread`, refresh: true },

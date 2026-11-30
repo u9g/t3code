@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  collapsedFocusLinks,
-  extractFocusIntro,
-  extractFocusLinks,
-  focusLinkParagraphs,
-  isFocusVideoLink,
-  splitFocusSections,
-} from "./focusMode.ts";
+import { extractFocusLinks, focusLinkParagraphs, splitFocusSections } from "./focusMode.ts";
 
 describe("extractFocusLinks", () => {
   it("collects bare, markdown, and autolinked github URLs once each", () => {
@@ -48,14 +41,6 @@ describe("extractFocusLinks", () => {
   });
 });
 
-describe("isFocusVideoLink", () => {
-  it("matches bare and markdown .mp4 links only", () => {
-    expect(isFocusVideoLink("[demo video](/Users/me/demo.mp4)")).toBe(true);
-    expect(isFocusVideoLink("https://cdn.example.com/a/demo.mp4?sig=1")).toBe(true);
-    expect(isFocusVideoLink("https://github.com/acme/app/pull/12")).toBe(false);
-  });
-});
-
 describe("splitFocusSections", () => {
   it("splits at headings, keeps the intro, and ignores headings in code fences", () => {
     expect(
@@ -82,45 +67,6 @@ describe("splitFocusSections", () => {
   it("omits an empty intro and returns nothing for text without headings", () => {
     expect(splitFocusSections("## Only\nbody")).toEqual([{ heading: "## Only", body: "body" }]);
     expect(splitFocusSections("Just a reply.\n#hashtag")).toEqual([]);
-  });
-});
-
-describe("extractFocusIntro", () => {
-  it("returns the first prose paragraph, skipping headings, lists and code", () => {
-    expect(
-      extractFocusIntro(
-        [
-          "## Summary",
-          "",
-          "- https://github.com/a/b/pull/1",
-          "",
-          "Merged the fix.\nCI is green.",
-          "",
-          "More.",
-        ].join("\n"),
-      ),
-    ).toBe("Merged the fix.\nCI is green.");
-  });
-
-  it("is null when the reply has no prose paragraph", () => {
-    expect(
-      extractFocusIntro("- https://github.com/a/b/pull/1\n- https://github.com/a/b/pull/2"),
-    ).toBeNull();
-  });
-});
-
-describe("collapsedFocusLinks", () => {
-  const pr = "https://github.com/u9g/t3code/pull/1";
-  const video = "https://example.com/demo.mp4";
-
-  it("keeps GitHub links the intro does not already carry", () => {
-    expect(collapsedFocusLinks([pr, video], "Opened a PR.", false)).toEqual([pr, video]);
-    expect(collapsedFocusLinks([pr, video], `Opened ${pr}.`, false)).toEqual([video]);
-    expect(collapsedFocusLinks([pr, video], null, false)).toEqual([pr, video]);
-  });
-
-  it("keeps an earlier reply's GitHub links but not its videos", () => {
-    expect(collapsedFocusLinks([pr, video], null, true)).toEqual([pr]);
   });
 });
 

@@ -21,32 +21,55 @@ const EMBEDS: ReadonlyArray<readonly [RegExp, (url: string) => ReactNode]> = [
 ];
 
 const LinkEmbedPluginKey = new PluginKey<DecorationSet>("composer-link-embeds");
-const embedRoots = new WeakMap<Node, Root>();
 
-function linkEmbedDecorations(doc: ProseMirrorNode): DecorationSet {
+/** One embed's mounted React root, carried from decoration set to decoration set by key. */
+interface EmbedMount {
+  current: { host: HTMLElement; root: Root } | null;
+}
+
+function linkEmbedDecorations(doc: ProseMirrorNode, previous?: DecorationSet): DecorationSet {
+  const mounts = new Map<string, EmbedMount>();
+  for (const decoration of previous?.find() ?? []) {
+    mounts.set(decoration.spec.key as string, decoration.spec.mount as EmbedMount);
+  }
+  const occurrences = new Map<string, number>();
   const decorations: Decoration[] = [];
   doc.descendants((node, pos) => {
     if (!node.isText) return;
     for (const [links, render] of EMBEDS) {
       for (const match of node.text!.matchAll(links)) {
         const url = match[0];
+        const occurrence = occurrences.get(url) ?? 0;
+        occurrences.set(url, occurrence + 1);
+        const key = `${occurrence}:${url}`;
+        const mount: EmbedMount = mounts.get(key) ?? { current: null };
         decorations.push(
           Decoration.widget(
             pos + match.index + url.length,
             () => {
-              const host = document.createElement("span");
-              host.contentEditable = "false";
-              const root = createRoot(host);
-              root.render(<AppAtomRegistryProvider>{render(url)}</AppAtomRegistryProvider>);
-              embedRoots.set(host, root);
-              return host;
+              // ProseMirror redraws a widget whenever typing touches it, so hand back the mounted
+              // embed rather than a new one that would load and blink in on every keystroke.
+              if (mount.current === null) {
+                const host = document.createElement("span");
+                host.contentEditable = "false";
+                const root = createRoot(host);
+                root.render(<AppAtomRegistryProvider>{render(url)}</AppAtomRegistryProvider>);
+                mount.current = { host, root };
+              }
+              return mount.current.host;
             },
             {
-              // Keyed by link so edits elsewhere keep the mounted embed instead of redrawing it.
-              key: url,
+              key,
+              mount,
               side: 1,
-              // ProseMirror can drop a widget inside a React commit, where a root cannot unmount.
-              destroy: (host) => queueMicrotask(() => embedRoots.get(host)?.unmount()),
+              // A redraw puts the host straight back, so unmount only once it has left the page.
+              // Deferred, since ProseMirror can drop a widget inside a React commit.
+              destroy: (host) =>
+                queueMicrotask(() => {
+                  if (host.isConnected || mount.current?.host !== host) return;
+                  mount.current.root.unmount();
+                  mount.current = null;
+                }),
             },
           ),
         );
@@ -68,7 +91,7 @@ export const ComposerLinkEmbedExtension = Extension.create({
         key: LinkEmbedPluginKey,
         state: {
           init: (_, { doc }) => linkEmbedDecorations(doc),
-          apply: (tr, old) => (tr.docChanged ? linkEmbedDecorations(tr.doc) : old),
+          apply: (tr, old) => (tr.docChanged ? linkEmbedDecorations(tr.doc, old) : old),
         },
         props: { decorations: (state) => LinkEmbedPluginKey.getState(state) },
       }),

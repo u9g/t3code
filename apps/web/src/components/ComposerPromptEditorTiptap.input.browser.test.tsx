@@ -757,3 +757,18 @@ it.each([true])(
     await vi.waitFor(() => expect(editor.getText()).toBe("DrXaft"));
   },
 );
+
+// ProseMirror redraws a widget when typing touches it; the embed must survive that.
+it.each([true, false])("keeps a link's embed mounted while typing after it", async (rich) => {
+  const link = "https://live-kit.slack.com/archives/C0A2DQNKQPN/p1796039761163919";
+  await using screen = await mountEditor(link, rich);
+  const { editor } = screen;
+  await act(async () => {
+    editor.commands.focus("end");
+  });
+  await vi.waitFor(() => expect(document.activeElement).toBe(editor.view.dom));
+  const embed = editor.view.dom.querySelector("[contenteditable=false]");
+  expect(embed).not.toBeNull();
+  await userEvent.keyboard(" investigate");
+  expect(editor.view.dom.querySelector("[contenteditable=false]")).toBe(embed);
+});

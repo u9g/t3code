@@ -31,7 +31,6 @@ import {
   deriveMessagesTimelineRows,
   liveAnswerPreview,
   deriveMessagesTimelineRowsWithState,
-  deriveFocusPreviousReplyIds,
   type MessagesTimelineRow,
   workEntryDisplayLabel,
   workEntryIsVisibleInGroup,
@@ -3765,21 +3764,5 @@ describe("live subagents after their parent turn settles", () => {
     expect(rows.find((row) => row.id === "done")).toMatchObject({
       subagents: [{ item: { id: "done" } }, { item: { id: "live" } }],
     });
-  });
-});
-
-describe("deriveFocusPreviousReplyIds", () => {
-  it("marks assistant replies before the latest user message", () => {
-    const message = (id: string, role: "user" | "assistant") =>
-      ({ kind: "message", id, message: { id, role } }) as unknown as MessagesTimelineRow;
-    expect(
-      deriveFocusPreviousReplyIds([
-        message("u1", "user"),
-        message("a1", "assistant"),
-        message("a2", "assistant"),
-        message("u2", "user"),
-        message("a3", "assistant"),
-      ]),
-    ).toEqual(new Set(["a1", "a2"]));
   });
 });

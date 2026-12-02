@@ -2212,7 +2212,6 @@
   "80015361e96c9fa9": "System",
   "16f6b88e3730bacf": "Ljust",
   "72fcf8a60ce58eb4": "Mörkt",
-  "20321cc579b2cc31": "Fokusläge",
   "bec46ffe0214885b": "Lund",
   "5c29fd4f1c06394c": "Hav",
   "d25a9db990248157": "Glöd",
@@ -4389,8 +4388,6 @@
       }
     ]
   ],
-  "520660d4e72ed608": "Fäll ihop svaret",
-  "a446b7f3c1218758": "Visa hela svaret",
   "9971ae2cae1008af": "Kontrollerar status",
   "040125bbae5057f0": "Inte ett repo",
   "fbbe7bcdb2d3a858": [

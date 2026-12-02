@@ -2327,7 +2327,6 @@
   "80015361e96c9fa9": "System",
   "16f6b88e3730bacf": "Jasny",
   "72fcf8a60ce58eb4": "Ciemny",
-  "20321cc579b2cc31": "Focus mode",
   "bec46ffe0214885b": "Grove",
   "5c29fd4f1c06394c": "Ocean",
   "d25a9db990248157": "Ember",
@@ -4540,8 +4539,6 @@
       }
     ]
   ],
-  "520660d4e72ed608": "Zwiń odpowiedź",
-  "a446b7f3c1218758": "Pokaż pełną odpowiedź",
   "9971ae2cae1008af": "Sprawdzanie statusu",
   "040125bbae5057f0": "Nie jest repo",
   "fbbe7bcdb2d3a858": [

@@ -2226,7 +2226,6 @@
   "80015361e96c9fa9": "Sistema",
   "16f6b88e3730bacf": "Claro",
   "72fcf8a60ce58eb4": "Escuro",
-  "20321cc579b2cc31": "Modo foco",
   "bec46ffe0214885b": "Bosque",
   "5c29fd4f1c06394c": "Oceano",
   "d25a9db990248157": "Brasa",
@@ -4415,8 +4414,6 @@
       }
     ]
   ],
-  "520660d4e72ed608": "Recolher resposta",
-  "a446b7f3c1218758": "Mostrar resposta completa",
   "9971ae2cae1008af": "Verificando status",
   "040125bbae5057f0": "Não é um repositório",
   "fbbe7bcdb2d3a858": [

@@ -443,14 +443,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("latex tex katex equations formulas markdown")],
   },
   {
-    id: "focus-mode",
-    title: msg("Focus mode"),
-    to: "/settings/appearance",
-    searchTerms: [
-      msg("collapse minimize finished replies github links pull requests mp4 video compact"),
-    ],
-  },
-  {
     id: "panel-animations",
     title: msg("Panel animations"),
     to: "/settings/appearance",

@@ -402,27 +402,6 @@ export function AppearanceSettingsPanel() {
             />
           }
         />
-        <SettingsRow
-          {...searchableSetting("focus-mode")}
-          description={gt`Collapse earlier replies and show links or headings in the latest reply.`}
-          resetAction={
-            settings.focusModeEnabled !== DEFAULT_UNIFIED_SETTINGS.focusModeEnabled ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset focus mode to default`}
-                onClick={() =>
-                  updateSettings({ focusModeEnabled: DEFAULT_UNIFIED_SETTINGS.focusModeEnabled })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.focusModeEnabled}
-              onCheckedChange={(checked) => updateSettings({ focusModeEnabled: Boolean(checked) })}
-              aria-label={gt`Focus mode`}
-            />
-          }
-        />
         <AdvancedSettings
           targetIds={[
             searchableSetting("panel-animations").id,

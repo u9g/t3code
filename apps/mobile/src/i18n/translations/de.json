@@ -2190,7 +2190,6 @@
   "80015361e96c9fa9": "System",
   "16f6b88e3730bacf": "Hell",
   "72fcf8a60ce58eb4": "Dunkel",
-  "20321cc579b2cc31": "Fokusmodus",
   "bec46ffe0214885b": "Hain",
   "5c29fd4f1c06394c": "Ozean",
   "d25a9db990248157": "Glut",
@@ -4399,8 +4398,6 @@
       }
     ]
   ],
-  "520660d4e72ed608": "Antwort einklappen",
-  "a446b7f3c1218758": "Vollständige Antwort anzeigen",
   "9971ae2cae1008af": "Status wird geprüft",
   "040125bbae5057f0": "Kein Repository",
   "fbbe7bcdb2d3a858": [

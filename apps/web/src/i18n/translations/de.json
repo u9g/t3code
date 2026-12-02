@@ -7983,6 +7983,7 @@
   "1c8202dc72ed807c": "Angeheftet",
   "3b9253caa570fffe": "Aktiv",
   "abfca5724188e907": "In Arbeit",
+  "78807d2cfb173b59": "Automatisierungen",
   "738ac7479292dfc6": "Zurückgestellt",
   "663f4b255cfd45d7": "Erledigt",
   "3fa8f2db539948b2": "Wird geladen",
@@ -7991,6 +7992,16 @@
   "6392f9e0f61ae70c": "Noch keine Projekte",
   "19df05d390e2c3ae": "Alle Projekte anzeigen",
   "84fa7d3765db7e84": "Noch keine Threads",
+  "bc8ccbc339c3b31e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Antwort"],
+        "other": [["count"], " Antworten"]
+      }
+    ]
+  ],
   "57f6a7a84e965183": [
     [
       "count",
@@ -8444,6 +8455,8 @@
   "cbbd08753f9cc234": ["Terminal schließen (", ["shortcut"], ")"],
   "c058cbab7f260701": "Terminal schließen",
   "9b1326a11cfe3308": "Noch keine Terminal-Sitzungen für diesen Thread.",
+  "92689eabbed9a143": "Claude artifact",
+  "f7dc9eb50968547f": "Notion page",
   "f49a87f1d9610d58": "Läuft, wenn ein Worktree-Thread startet und wenn sein Ordner wiederhergestellt wird",
   "98afc858aabb8604": "Läuft, wenn der Worktree eines Threads entfernt wird",
   "7e8476e7306acabe": "Darf dieses Projekt seine Worktree-Befehle ausführen?",
@@ -10519,7 +10532,6 @@
   "8dc01c69f37e07bb": "Branch wiederherstellen",
   "b2ca78e944d7f42b": "Automatisierung konnte nicht aktualisiert werden",
   "31e1de387cb2bfdf": "Automatisierung konnte nicht ausgeführt werden",
-  "78807d2cfb173b59": "Automatisierungen",
   "3077560fdab78024": "Geplante Aufgaben verwalten",
   "381a989d1c911bf6": [["title"], " bearbeiten"],
   "c45431083208136c": [["title"], " jetzt ausführen"],
@@ -10977,6 +10989,8 @@
   "2eb5dc55455e0d27": "(leere Antwort)",
   "afe99176d9110617": "Ab dieser Antwort forken",
   "11fc20f20336b19a": "Auf diese Antwort antworten",
+  "520660d4e72ed608": "Antwort einklappen",
+  "a446b7f3c1218758": "Vollständige Antwort anzeigen",
   "f6958f38dc87c712": "Ab dieser Antwort forken",
   "72f8e14b1246d224": "Auf diese Antwort antworten",
   "b4d65967585aebbc": ["Zur Nachricht springen: ", ["text"]],
@@ -12934,10 +12948,11 @@
   "e97ae06dbdd1bb66": "Zugriff",
   "11940688ec3a7047": "Verbinden",
   "f5ccb1b5c018dcf4": "Verbinde dich zuerst mit einer Umgebung.",
-  "035b7343f23df8b2": "T3 Connect ist in diesem Build nicht verfügbar.",
+  "0433d09e488ada99": ["Verbinde dich zuerst mit ", ["environment"], "."],
+  "c9891dc3d7c338f5": "URL",
   "3086b6040d9dca6a": "Was kann die App?",
-  "b3ef59c48894e675": ["Was darf ", ["app"], " tun?"],
   "d3be0244005cb3ff": "Führt Befehle aus und bearbeitet Dateien, ohne zu fragen",
+  "b3ef59c48894e675": ["Was darf ", ["app"], " tun?"],
   "832bf164aa82a72b": [
     "Dieses Gerät braucht die Berechtigung „Zugriff verwalten“ auf ",
     ["environment"],
@@ -12957,7 +12972,6 @@
     ["environment"],
     " diese Adresse. Jede App braucht trotzdem deine Genehmigung."
   ],
-  "0433d09e488ada99": ["Verbinde dich zuerst mit ", ["environment"], "."],
   "dfeb121b3d5b58c6": ["T3 Code auf ", ["environment"], " aktualisieren"],
   "77270e69fabec88c": [
     "Dieses Gerät braucht die Berechtigung „Relay anzeigen“ auf ",
@@ -12979,7 +12993,6 @@
     ["app"],
     " die Anmeldeseite öffnet, wähle, was es tun darf, und genehmige mit deinem T3-Connect-Konto."
   ],
-  "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Nachricht",
   "0ecdc77e7853ea0b": ["Hilfe zu ", ["app"]],
   "381072ded9878d44": "Zurück zu den Befehlen",
@@ -13001,6 +13014,16 @@
   "dc6557ee6c13281b": ["Läuft ", ["time"], " ab · einmalig"],
   "a25aa3b0fd78e5ae": [["label"], " kopieren"],
   "af036929f69c9eca": ["Verknüpft: ", ["environments"]],
+  "fe36682c5cc8e636": [
+    "Apps mit direktem Zugriff auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", etwa Claude Code oder Codex, melden sich über die eigene Adresse der Umgebung an. Cloud-Apps benötigen T3 Connect, das in diesem Build nicht enthalten ist."
+  ],
+  "54de72bed82cad44": "Führe den Befehl für deine App aus und melde dich in der App an (in Claude Code über /mcp).",
+  "a5da7651c81d5e21": "Füge den unten angezeigten Code auf der Anmeldeseite ein, die sich öffnet.",
   "9ec433045537acfc": "Erneut prüfen",
   "88f60e3d23ebcdd8": "T3 Connect wird geprüft…",
   "5492129175e04f8d": "Dein T3-Connect-Konto hat keine Tunnel mehr.",
@@ -14695,6 +14718,8 @@
       "v": "v"
     }
   ],
+  "157fff4c984665e4": "Prüfungen fehlgeschlagen",
+  "8d350dce667a61c8": [["status"], " · Prüfungen fehlgeschlagen"],
   "4c4f2c77259ba591": "Stack wird gemergt...",
   "ec57a04292f780c5": "Auto-Merge für den Stack wird aktiviert...",
   "ed96875ff06f129b": "Stack wird rebased...",
@@ -14951,16 +14976,6 @@
   "bffbde386696893e": "Die Beschreibung konnte nicht gespeichert werden",
   "0ef3723cf80d8aa9": "Der Kommentar konnte nicht gespeichert werden",
   "ee7d53813ea9aa39": "Kommentar auf dem Host öffnen",
-  "bc8ccbc339c3b31e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Antwort"],
-        "other": [["count"], " Antworten"]
-      }
-    ]
-  ],
   "801cd3f59a6edbbd": "Beheben",
   "0887eae742bd79c9": [
     [
@@ -15818,6 +15833,9 @@
   "b39959839820cb3f": "LaTeX-Formeln wie $x^2$ oder \\[x^2\\] in Nachrichten und Markdown-Vorschauen setzen. Im Eingabefeld bleibt der TeX-Quelltext bearbeitbar.",
   "fbf55f7b88a7ed01": "Mathe-Darstellung auf Standard zurücksetzen",
   "742e09370bcf1022": "Formeln darstellen",
+  "bc09dd4dd91ab50e": "Collapse earlier replies and show links or headings in the latest reply.",
+  "c5a3d51dd921a819": "Fokusmodus auf Standard zurücksetzen",
+  "20321cc579b2cc31": "Fokusmodus",
   "d63c0bde4186681f": "Lege fest, wie schnell Panels sich öffnen und schließen.",
   "a7bf434e6b31c8fd": "Dauer der Panel-Animation",
   "2d88cd7fbd517a40": "Panel-Animationen auf Standard zurücksetzen",
@@ -16055,6 +16073,12 @@
   "6b411a91562115ed": ["Zu ", ["target"], " für ", ["environment"], " hinzugefügt."],
   "a438696633d7b7de": ["Für ", ["environment"], " wurden keine Cookies importiert."],
   "4050e5eae632fe5e": ["Für ", ["environment"], " gab es keine Cookies zum Importieren."],
+  "0d54a4c581ad6616": [
+    ["target"],
+    " bleibt jetzt mit ",
+    ["browser"],
+    " synchron. Lösche die Cookies, um das zu beenden."
+  ],
   "6312d1646e5e3217": "Übersprungen",
   "d6d2c6d7f90346d7": [
     {
@@ -17367,6 +17391,7 @@
   "e576e5296c0e150a": "Eingabefeld: Im Hintergrund starten",
   "306462f7543ee037": "Eingabefeld: Senden und neuen Thread starten",
   "bc2de252931791fe": "Eingabefeld: Senden und zum nächsten Thread wechseln",
+  "d19b46212f2f8431": "Eingabe: In neuem Nebenchat senden",
   "b5bff551bd7a6858": "Eingabefeld: Diktat starten oder beenden",
   "2f33fd4ba878579a": "Warteschlange: Erste eingereihte Nachricht senden",
   "f86dc7ceaa1160a9": "Warteschlange: Letzte eingereihte Nachricht bearbeiten",
@@ -17427,6 +17452,8 @@
   "e1fd2948276c18e3": "Thread: Rückgängig",
   "a3bcedcc70a86ee9": "Nutzung: Kosten",
   "b8816b28178657f0": "Nutzung: Tokens",
+  "aec14472fea2758b": "Nutzung: Gesprächsrunden",
+  "f00953fc0c85d582": "Nutzung: Geschwindigkeit",
   "933f40af3b5876b3": "Nutzung: Limits",
   "2d83bb4eaf928741": "Nutzung: Zeitraum: Letzte 24 Std.",
   "186789c94ac9930b": "Nutzung: Zeitraum: 7 Tage",
@@ -21087,6 +21114,7 @@
   "b5c67211f1634ede": "anpassen layout seitenleiste thread zeile karte branch worktree umgebung rechner projekt pull request issues terminals agenten ausblenden verschieben",
   "a9c3ac6e1ee4a822": "reasoning aufwand denken balken grafik wort bezeichnung stufe eingabefeld",
   "d588ba32a73e7116": "latex tex katex gleichungen formeln markdown",
+  "0ad1c4da093c7dbd": "einklappen minimieren fertige antworten github links pull requests mp4 video kompakt",
   "083607c9731cf2e5": "dev nightly latest kanal artwork badge bezeichnung ausblenden keine",
   "d63f5cf5fed19b5b": "typografie schriftart größe system sans",
   "12133f2f0cd67b83": "typografie schriftart größe eingabefeld eingabe",
@@ -21336,6 +21364,7 @@
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
   "18600b36873c0a35": "T3-Code-Startseite",
+  "afdea674b00f33cc": "Vollständige Antworten anzeigen",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22088,6 +22117,7 @@
       }
     ]
   ],
+  "15c0187f81a806c5": [["scheduled"], " geplant · ", ["delegated"], " delegiert"],
   "d818fe0e2e529c56": "API-Schätzung",
   "5966626a3cd05f14": "Details zur Nutzung ohne Preis",
   "a9f93d88f46da966": [
@@ -22105,10 +22135,22 @@
     ]
   ],
   "537e46319d96bb6d": [["share"], " der Tokens · ", ["cost"]],
+  "9968cc7822c5bf32": [
+    ["share"],
+    " der Gesprächsrunden · ",
+    ["scheduled"],
+    " geplant · ",
+    ["delegated"],
+    " delegiert · ",
+    ["tokens"],
+    " Tokens"
+  ],
   "68fe54fc4a6d82fb": "Verarbeitete Tokens pro Stunde",
   "f1c45cccbcfd7a51": "Kosten pro Stunde",
+  "c9aefa02806ffd96": "Gesprächsrunden pro Stunde",
   "0c581a229e4b9f18": "Verarbeitete Tokens pro Tag",
   "49d64133cd934a93": "Kosten pro Tag",
+  "74b1034bcdd1b976": "Gesprächsrunden pro Tag",
   "1970dd579f8318a4": "Verarbeitete Tokens",
   "30337227be32fc13": "Gecachte Eingabe",
   "75c9bfc379dc7215": "Nicht gecachte Eingabe",
@@ -22162,6 +22204,9 @@
   "f144193ca84271f5": "Kosten",
   "fc41173bcd7495a4": "Anteil",
   "b4ae29a86f8a6ade": "Tokens",
+  "74dadde9f8390c68": "Gesprächsrunden",
+  "94490c7706243363": "Geplant",
+  "25e451e31628e9de": "Delegiert",
   "49c4cd88ca4d260a": "Keine Aktivität in diesem Zeitraum.",
   "0a492183a4c7bb3d": "Ohne Preis",
   "7853bd9e23f25bb6": "Gesamt",
@@ -22217,8 +22262,26 @@
   ],
   "5ea59c69eab27009": "Verarbeitete Tokens pro Stunde nach Anbieter",
   "c11edf3b18611877": "Kosten pro Stunde nach Anbieter",
+  "25f0007583407c10": "Gesprächsrunden pro Stunde und Anbieter",
   "b29c533ced7a7884": "Verarbeitete Tokens pro Tag nach Anbieter",
   "5785fd3d7b2b3e8d": "Kosten pro Tag nach Anbieter",
+  "96f2be0eebad2eb3": "Gesprächsrunden pro Tag und Anbieter",
+  "196492c406b698ca": [["baseline"], " = 100% · higher is faster"],
+  "9533a27c98bd38bb": "Baseline",
+  "00f726b9364527ec": "Model speed",
+  "dac57e29fa6fc916": "Speed display",
+  "6abf5a5aa5122724": "Model / tier",
+  "0a5c2d1a03876bbb": "Gesprächsrunden",
+  "3e9118144635f8e4": "Output speed",
+  "29ba1d1f5743af4a": "Time / 1,000 tokens · lower is faster",
+  "0defcfc5e99f160c": "Turn finish time percentile",
+  "cc9a565a0ec15063": "Turn finish time",
+  "aff26cabc4c43c5f": "Submitted → completed · lower is faster",
+  "62618dbbba63ca6a": "Model speed",
+  "1734ba77e8e5f188": "Relative %",
+  "1ab13204f798b616": "Absolute time",
+  "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
+  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
   "5012753505e77a68": "Eingabe",
   "28b61d66af6934a2": "Cache-Lesen",
   "8a51da6d48b38844": "Cache-Schreiben",
@@ -22236,6 +22299,7 @@
   "ffcc98184d347eb2": ["Modellzuordnungen dürfen auf ", ["target"], " keinen Zyklus bilden."],
   "bb73dd0d9c91a45a": "Server aktualisieren, um Modelle zuzuordnen",
   "00933e00ea3ba26b": "Speichern fehlgeschlagen. Versuch es erneut.",
+  "b971c34c2a6001c1": "Geschwindigkeit",
   "99a4c3e88fad5453": "Limits",
   "d62deebbf56a21aa": "Letzte 24 Std.",
   "31d67745f32ff01e": "7 Tage",
@@ -23067,7 +23131,6 @@
   "191adbb054026bc0": "Vorlese-Stimme",
   "97f5396b2104de65": "Stimmen suchen",
   "95392c8b9041ca83": "Standardstimme",
-  "b971c34c2a6001c1": "Geschwindigkeit",
   "b406fdff78ca6204": "Wiedergabegeschwindigkeit.",
   "06159fe223ae0433": "Codeblöcke überspringen",
   "8e581086faee8a75": "Liest Fließtext und Inline-Bezeichner, ohne Codeblöcke vorzulesen.",

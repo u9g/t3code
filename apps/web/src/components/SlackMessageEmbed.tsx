@@ -1,3 +1,5 @@
+import { part, plural, useGT } from "gt-react";
+
 import { RelativeTime } from "~/components/RelativeTime";
 import { useSeenInViewport } from "~/hooks/useSeenInViewport";
 import { usePrimaryEnvironmentId } from "~/state/environments";
@@ -10,6 +12,7 @@ import { slackMessagePreview } from "~/state/slack";
  * it sits inside paragraphs.
  */
 export function SlackMessageEmbed({ url }: { url: string }) {
+  const gt = useGT();
   const environmentId = usePrimaryEnvironmentId();
   const [viewportRef, seen] = useSeenInViewport();
   const preview = useEnvironmentQuery(
@@ -47,7 +50,13 @@ export function SlackMessageEmbed({ url }: { url: string }) {
             </span>
             {preview.replyCount === 0 ? null : (
               <span className="mt-1 block text-muted-foreground">
-                {preview.replyCount === 1 ? "1 reply" : `${preview.replyCount} replies`}
+                {gt`${plural(
+                  { count: preview.replyCount },
+                  {
+                    one: part`${{ count: preview.replyCount }} reply`,
+                    other: part`${{ count: preview.replyCount }} replies`,
+                  },
+                )}`}
               </span>
             )}
           </span>

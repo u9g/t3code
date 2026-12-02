@@ -616,12 +616,12 @@ function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: Us
                 },
               )}`
             : gt`${plural(
-              { count: merged.sessions },
-              {
-                one: part`Across ${{ sessions: formatCount(merged.sessions, locale) }} session`,
-                other: part`Across ${{ sessions: formatCount(merged.sessions, locale) }} sessions`,
-              },
-            )}`}
+                { count: merged.sessions },
+                {
+                  one: part`Across ${{ sessions: formatCount(merged.sessions, locale) }} session`,
+                  other: part`Across ${{ sessions: formatCount(merged.sessions, locale) }} sessions`,
+                },
+              )}`}
       </Text>
     </View>
   );

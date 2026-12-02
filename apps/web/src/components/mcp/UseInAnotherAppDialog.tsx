@@ -146,7 +146,9 @@ function LocalSetup({
                   selected={level === access}
                   disabledReason={levels.get(level)}
                   description={
-                    level === "full-access" ? gt`Runs commands and edits files without asking` : null
+                    level === "full-access"
+                      ? gt`Runs commands and edits files without asking`
+                      : null
                   }
                 />
               ))}

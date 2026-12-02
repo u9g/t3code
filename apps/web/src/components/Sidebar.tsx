@@ -4020,7 +4020,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               key="automations-shelf-header"
                               marker="automations-header"
                               className={cn(workingThreads.length === 0 && "mt-auto")}
-                              label={gt("Automations")}
+                              label={gt`Automations`}
                               count={automationThreads.length}
                               toggle={{
                                 expanded: automationsShelfExpanded,

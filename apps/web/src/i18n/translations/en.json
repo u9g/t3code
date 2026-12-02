@@ -7782,6 +7782,7 @@
   "1c8202dc72ed807c": "Pinned",
   "3b9253caa570fffe": "Active",
   "abfca5724188e907": "Working",
+  "78807d2cfb173b59": "Automations",
   "738ac7479292dfc6": "Snoozed",
   "663f4b255cfd45d7": "Settled",
   "3fa8f2db539948b2": "Loading",
@@ -7790,6 +7791,16 @@
   "6392f9e0f61ae70c": "No projects yet",
   "19df05d390e2c3ae": "Show all projects",
   "84fa7d3765db7e84": "No threads yet",
+  "bc8ccbc339c3b31e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " reply"],
+        "other": [["count"], " replies"]
+      }
+    ]
+  ],
   "57f6a7a84e965183": [
     [
       "count",
@@ -8258,6 +8269,8 @@
   "cbbd08753f9cc234": ["Close Terminal (", ["shortcut"], ")"],
   "c058cbab7f260701": "Close Terminal",
   "9b1326a11cfe3308": "No terminal sessions for this thread yet.",
+  "92689eabbed9a143": "Claude artifact",
+  "f7dc9eb50968547f": "Notion page",
   "f49a87f1d9610d58": "Runs when a worktree thread starts, and when its folder is restored",
   "98afc858aabb8604": "Runs when a thread's worktree is removed",
   "7e8476e7306acabe": "Let this project run its worktree commands?",
@@ -10250,7 +10263,6 @@
   "8dc01c69f37e07bb": "Restore branch",
   "b2ca78e944d7f42b": "Could not update automation",
   "31e1de387cb2bfdf": "Could not run automation",
-  "78807d2cfb173b59": "Automations",
   "3077560fdab78024": "Manage scheduled tasks",
   "381a989d1c911bf6": ["Edit ", ["title"]],
   "c45431083208136c": ["Run ", ["title"], " now"],
@@ -10681,6 +10693,8 @@
   "2eb5dc55455e0d27": "(empty response)",
   "afe99176d9110617": "Fork from this response",
   "11fc20f20336b19a": "Reply to this response",
+  "520660d4e72ed608": "Collapse reply",
+  "a446b7f3c1218758": "Show full reply",
   "f6958f38dc87c712": "Fork from this response",
   "72f8e14b1246d224": "Reply to this response",
   "b4d65967585aebbc": ["Jump to message: ", ["text"]],
@@ -12606,10 +12620,11 @@
   "e97ae06dbdd1bb66": "Access",
   "11940688ec3a7047": "Connect",
   "f5ccb1b5c018dcf4": "Connect to an environment first.",
-  "035b7343f23df8b2": "T3 Connect is not available in this build.",
+  "0433d09e488ada99": ["Connect to ", ["environment"], " first."],
+  "c9891dc3d7c338f5": "URL",
   "3086b6040d9dca6a": "What can the app do?",
-  "b3ef59c48894e675": ["What can ", ["app"], " do?"],
   "d3be0244005cb3ff": "Runs commands and edits files without asking",
+  "b3ef59c48894e675": ["What can ", ["app"], " do?"],
   "832bf164aa82a72b": ["This device needs the Manage access permission on ", ["environment"], "."],
   "cf4ca2ac7999d102": ["This device cannot grant this on ", ["environment"], "."],
   "c93c25f45e6809ae": [["environment"], "'s T3 Connect is offline"],
@@ -12625,7 +12640,6 @@
     ["environment"],
     " that address. Each app still needs your approval."
   ],
-  "0433d09e488ada99": ["Connect to ", ["environment"], " first."],
   "dfeb121b3d5b58c6": ["Update T3 Code on ", ["environment"]],
   "77270e69fabec88c": ["This device needs the View relay permission on ", ["environment"], "."],
   "a9698336bd4db2c3": ["Fix: ", ["fix"]],
@@ -12640,7 +12654,6 @@
     ["app"],
     " opens the sign-in page, choose what it may do and approve with your T3 Connect account."
   ],
-  "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Message",
   "0ecdc77e7853ea0b": [["app"], " help"],
   "381072ded9878d44": "Back to commands",
@@ -12658,6 +12671,16 @@
   "dc6557ee6c13281b": ["Expires ", ["time"], " · one use"],
   "a25aa3b0fd78e5ae": ["Copy ", ["label"]],
   "af036929f69c9eca": ["Linked: ", ["environments"]],
+  "fe36682c5cc8e636": [
+    "Apps that can reach ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " directly, like Claude Code or Codex, sign in at its own address. Cloud apps need T3 Connect, which this build does not include."
+  ],
+  "54de72bed82cad44": "Run the command for your app, then sign in from it (/mcp in Claude Code).",
+  "a5da7651c81d5e21": "Paste the code below on the sign-in page that opens.",
   "9ec433045537acfc": "Check again",
   "88f60e3d23ebcdd8": "Checking T3 Connect…",
   "5492129175e04f8d": "Your T3 Connect account is out of tunnels.",
@@ -14426,6 +14449,8 @@
       "v": "v"
     }
   ],
+  "157fff4c984665e4": "Checks failing",
+  "8d350dce667a61c8": [["status"], " · checks failing"],
   "4c4f2c77259ba591": "Merging stack...",
   "ec57a04292f780c5": "Enabling stack auto-merge...",
   "ed96875ff06f129b": "Rebasing stack...",
@@ -14683,16 +14708,6 @@
   "bffbde386696893e": "Could not save the description",
   "0ef3723cf80d8aa9": "Could not save the comment",
   "ee7d53813ea9aa39": "Open comment on host",
-  "bc8ccbc339c3b31e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " reply"],
-        "other": [["count"], " replies"]
-      }
-    ]
-  ],
   "801cd3f59a6edbbd": "Fix",
   "0887eae742bd79c9": [
     [
@@ -15561,6 +15576,9 @@
   "b39959839820cb3f": "Typeset LaTeX math, such as $x^2$ or \\[x^2\\], in messages and Markdown previews. The composer keeps TeX source editable.",
   "fbf55f7b88a7ed01": "Reset math rendering to default",
   "742e09370bcf1022": "Render math",
+  "bc09dd4dd91ab50e": "Collapse earlier replies and show links or headings in the latest reply.",
+  "c5a3d51dd921a819": "Reset focus mode to default",
+  "20321cc579b2cc31": "Focus mode",
   "d63c0bde4186681f": "Set how fast panels open and close.",
   "a7bf434e6b31c8fd": "Panel animation duration",
   "2d88cd7fbd517a40": "Reset panel animations to default",
@@ -15794,6 +15812,12 @@
   "6b411a91562115ed": ["Added to ", ["target"], " for ", ["environment"], "."],
   "a438696633d7b7de": ["No cookies were imported for ", ["environment"], "."],
   "4050e5eae632fe5e": ["There were no cookies to import for ", ["environment"], "."],
+  "0d54a4c581ad6616": [
+    ["target"],
+    " now stays in sync with ",
+    ["browser"],
+    ". Clear its cookies to stop."
+  ],
   "6312d1646e5e3217": "Skipped",
   "d6d2c6d7f90346d7": [
     "Quit ",
@@ -17080,6 +17104,7 @@
   "e576e5296c0e150a": "Composer: Start in Background",
   "306462f7543ee037": "Composer: Send and Start New Thread",
   "bc2de252931791fe": "Composer: Send and Go to Next Thread",
+  "d19b46212f2f8431": "Composer: Send in New Side Chat",
   "b5bff551bd7a6858": "Composer: Start or Finish Dictation",
   "2f33fd4ba878579a": "Queue: Send First Queued Message",
   "f86dc7ceaa1160a9": "Queue: Edit Last Queued Message",
@@ -17140,6 +17165,8 @@
   "e1fd2948276c18e3": "Thread: Undo",
   "a3bcedcc70a86ee9": "Usage: Cost",
   "b8816b28178657f0": "Usage: Tokens",
+  "aec14472fea2758b": "Usage: Turns",
+  "f00953fc0c85d582": "Usage: Speed",
   "933f40af3b5876b3": "Usage: Limits",
   "2d83bb4eaf928741": "Usage: Period: Past 24h",
   "186789c94ac9930b": "Usage: Period: 7 days",
@@ -20753,6 +20780,7 @@
   "b5c67211f1634ede": "customize layout sidebar thread row card line branch worktree environment machine project pull request issues terminals agents hide move",
   "a9c3ac6e1ee4a822": "reasoning effort thinking bars graph word label level composer",
   "d588ba32a73e7116": "latex tex katex equations formulas markdown",
+  "0ad1c4da093c7dbd": "collapse minimize finished replies github links pull requests mp4 video compact",
   "083607c9731cf2e5": "dev nightly latest channel artwork pill label hide none",
   "d63f5cf5fed19b5b": "typography family size system sans",
   "12133f2f0cd67b83": "typography family size composer input",
@@ -20988,6 +21016,7 @@
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
   "18600b36873c0a35": "T3 Code home",
+  "afdea674b00f33cc": "Show full replies",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21727,6 +21756,7 @@
       }
     ]
   ],
+  "15c0187f81a806c5": [["scheduled"], " scheduled · ", ["delegated"], " delegated"],
   "d818fe0e2e529c56": "API estimate",
   "5966626a3cd05f14": "Unpriced usage details",
   "a9f93d88f46da966": [
@@ -21744,10 +21774,22 @@
     ]
   ],
   "537e46319d96bb6d": [["share"], " of tokens · ", ["cost"]],
+  "9968cc7822c5bf32": [
+    ["share"],
+    " of turns · ",
+    ["scheduled"],
+    " scheduled · ",
+    ["delegated"],
+    " delegated · ",
+    ["tokens"],
+    " tokens"
+  ],
   "68fe54fc4a6d82fb": "Hourly processed tokens",
   "f1c45cccbcfd7a51": "Hourly cost",
+  "c9aefa02806ffd96": "Hourly turns",
   "0c581a229e4b9f18": "Daily processed tokens",
   "49d64133cd934a93": "Daily cost",
+  "74b1034bcdd1b976": "Daily turns",
   "1970dd579f8318a4": "Processed tokens",
   "30337227be32fc13": "Cached input",
   "75c9bfc379dc7215": "Uncached input",
@@ -21801,6 +21843,9 @@
   "f144193ca84271f5": "Cost",
   "fc41173bcd7495a4": "Share",
   "b4ae29a86f8a6ade": "Tokens",
+  "74dadde9f8390c68": "Turns",
+  "94490c7706243363": "Scheduled",
+  "25e451e31628e9de": "Delegated",
   "49c4cd88ca4d260a": "No activity in this window.",
   "0a492183a4c7bb3d": "Unpriced",
   "7853bd9e23f25bb6": "Total",
@@ -21856,8 +21901,26 @@
   ],
   "5ea59c69eab27009": "Hourly processed tokens by provider",
   "c11edf3b18611877": "Hourly cost by provider",
+  "25f0007583407c10": "Hourly turns by provider",
   "b29c533ced7a7884": "Daily processed tokens by provider",
   "5785fd3d7b2b3e8d": "Daily cost by provider",
+  "96f2be0eebad2eb3": "Daily turns by provider",
+  "196492c406b698ca": [["baseline"], " = 100% · higher is faster"],
+  "9533a27c98bd38bb": "Baseline",
+  "00f726b9364527ec": "Model speed",
+  "dac57e29fa6fc916": "Speed display",
+  "6abf5a5aa5122724": "Model / tier",
+  "0a5c2d1a03876bbb": "Turns",
+  "3e9118144635f8e4": "Output speed",
+  "29ba1d1f5743af4a": "Time / 1,000 tokens · lower is faster",
+  "0defcfc5e99f160c": "Turn finish time percentile",
+  "cc9a565a0ec15063": "Turn finish time",
+  "aff26cabc4c43c5f": "Submitted → completed · lower is faster",
+  "62618dbbba63ca6a": "Model speed",
+  "1734ba77e8e5f188": "Relative %",
+  "1ab13204f798b616": "Absolute time",
+  "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
+  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
   "5012753505e77a68": "Input",
   "28b61d66af6934a2": "Cache read",
   "8a51da6d48b38844": "Cache write",
@@ -21875,6 +21938,7 @@
   "ffcc98184d347eb2": ["Model mappings cannot form a cycle on ", ["target"], "."],
   "bb73dd0d9c91a45a": "Update server to map models",
   "00933e00ea3ba26b": "Could not save. Try again.",
+  "b971c34c2a6001c1": "Speed",
   "99a4c3e88fad5453": "Limits",
   "d62deebbf56a21aa": "Past 24h",
   "31d67745f32ff01e": "7 days",
@@ -22705,7 +22769,6 @@
   "191adbb054026bc0": "Read-aloud voice",
   "97f5396b2104de65": "Search voices",
   "95392c8b9041ca83": "Default voice",
-  "b971c34c2a6001c1": "Speed",
   "b406fdff78ca6204": "Playback speed.",
   "06159fe223ae0433": "Skip code blocks",
   "8e581086faee8a75": "Read the prose and inline identifiers without narrating fenced code blocks.",

@@ -330,7 +330,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           ) : null}
           <SidebarUtilityItem
             icon={<FocusIcon />}
-            label={gt("Show full replies")}
+            label={gt`Show full replies`}
             pressed={!focusModeEnabled}
             onClick={() => void updateClientSettings({ focusModeEnabled: !focusModeEnabled })}
           />

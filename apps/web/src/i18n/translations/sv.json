@@ -7755,6 +7755,7 @@
   "1c8202dc72ed807c": "Fästa",
   "3b9253caa570fffe": "Aktiva",
   "abfca5724188e907": "Arbetar",
+  "78807d2cfb173b59": "Automatiseringar",
   "738ac7479292dfc6": "Snoozade",
   "663f4b255cfd45d7": "Klara",
   "3fa8f2db539948b2": "Läser in",
@@ -7763,6 +7764,16 @@
   "6392f9e0f61ae70c": "Inga projekt än",
   "19df05d390e2c3ae": "Visa alla projekt",
   "84fa7d3765db7e84": "Inga trådar än",
+  "bc8ccbc339c3b31e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " svar"],
+        "other": [["count"], " svar"]
+      }
+    ]
+  ],
   "57f6a7a84e965183": [
     [
       "count",
@@ -8230,6 +8241,8 @@
   "cbbd08753f9cc234": ["Stäng terminal (", ["shortcut"], ")"],
   "c058cbab7f260701": "Stäng terminal",
   "9b1326a11cfe3308": "Inga terminalsessioner för den här tråden än.",
+  "92689eabbed9a143": "Claude artifact",
+  "f7dc9eb50968547f": "Notion page",
   "f49a87f1d9610d58": "Körs när en worktree-tråd startar och när dess mapp återställs",
   "98afc858aabb8604": "Körs när en tråds worktree tas bort",
   "7e8476e7306acabe": "Låta det här projektet köra sina worktree-kommandon?",
@@ -10258,7 +10271,6 @@
   "8dc01c69f37e07bb": "Återställ gren",
   "b2ca78e944d7f42b": "Kunde inte uppdatera automatiseringen",
   "31e1de387cb2bfdf": "Kunde inte köra automatiseringen",
-  "78807d2cfb173b59": "Automatiseringar",
   "3077560fdab78024": "Hantera schemalagda uppgifter",
   "381a989d1c911bf6": ["Redigera ", ["title"]],
   "c45431083208136c": ["Kör ", ["title"], " nu"],
@@ -10695,6 +10707,8 @@
   "2eb5dc55455e0d27": "(tomt svar)",
   "afe99176d9110617": "Forka från det här svaret",
   "11fc20f20336b19a": "Svara på det här svaret",
+  "520660d4e72ed608": "Fäll ihop svaret",
+  "a446b7f3c1218758": "Visa hela svaret",
   "f6958f38dc87c712": "Forka från det här svaret",
   "72f8e14b1246d224": "Svara på det här svaret",
   "b4d65967585aebbc": ["Hoppa till meddelande: ", ["text"]],
@@ -12643,10 +12657,11 @@
   "e97ae06dbdd1bb66": "Åtkomst",
   "11940688ec3a7047": "Anslut",
   "f5ccb1b5c018dcf4": "Anslut till en miljö först.",
-  "035b7343f23df8b2": "T3 Connect är inte tillgängligt i den här versionen.",
+  "0433d09e488ada99": ["Anslut till ", ["environment"], " först."],
+  "c9891dc3d7c338f5": "URL",
   "3086b6040d9dca6a": "Vad får appen göra?",
-  "b3ef59c48894e675": ["Vad kan ", ["app"], " göra?"],
   "d3be0244005cb3ff": "Kör kommandon och redigerar filer utan att fråga",
+  "b3ef59c48894e675": ["Vad kan ", ["app"], " göra?"],
   "832bf164aa82a72b": [
     "Den här enheten behöver behörigheten Hantera åtkomst på ",
     ["environment"],
@@ -12666,7 +12681,6 @@
     ["environment"],
     " den adressen. Varje app behöver fortfarande ditt godkännande."
   ],
-  "0433d09e488ada99": ["Anslut till ", ["environment"], " först."],
   "dfeb121b3d5b58c6": ["Uppdatera T3 Code på ", ["environment"]],
   "77270e69fabec88c": ["Den här enheten behöver behörigheten Visa relä på ", ["environment"], "."],
   "a9698336bd4db2c3": ["Åtgärd: ", ["fix"]],
@@ -12681,7 +12695,6 @@
     ["app"],
     " öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt T3 Connect-konto."
   ],
-  "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Meddelande",
   "0ecdc77e7853ea0b": ["Hjälp för ", ["app"]],
   "381072ded9878d44": "Tillbaka till kommandon",
@@ -12699,6 +12712,16 @@
   "dc6557ee6c13281b": ["Går ut ", ["time"], " · en användning"],
   "a25aa3b0fd78e5ae": ["Kopiera ", ["label"]],
   "af036929f69c9eca": ["Länkade: ", ["environments"]],
+  "fe36682c5cc8e636": [
+    "Appar som kan nå ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " direkt, som Claude Code eller Codex, loggar in på miljöns egen adress. Molnappar behöver T3 Connect, som inte ingår i den här versionen."
+  ],
+  "54de72bed82cad44": "Kör kommandot för din app och logga sedan in från appen (med /mcp i Claude Code).",
+  "a5da7651c81d5e21": "Klistra in koden nedan på inloggningssidan som öppnas.",
   "9ec433045537acfc": "Kontrollera igen",
   "88f60e3d23ebcdd8": "Kontrollerar T3 Connect…",
   "5492129175e04f8d": "Ditt T3 Connect-konto har slut på tunnlar.",
@@ -14392,6 +14415,8 @@
       "v": "v"
     }
   ],
+  "157fff4c984665e4": "Kontroller misslyckades",
+  "8d350dce667a61c8": [["status"], " · Kontroller misslyckades"],
   "4c4f2c77259ba591": "Mergar stacken...",
   "ec57a04292f780c5": "Aktiverar automatisk merge för stacken...",
   "ed96875ff06f129b": "Rebasar stacken...",
@@ -14649,16 +14674,6 @@
   "bffbde386696893e": "Kunde inte spara beskrivningen",
   "0ef3723cf80d8aa9": "Kunde inte spara kommentaren",
   "ee7d53813ea9aa39": "Öppna kommentaren på värden",
-  "bc8ccbc339c3b31e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " svar"],
-        "other": [["count"], " svar"]
-      }
-    ]
-  ],
   "801cd3f59a6edbbd": "Åtgärda",
   "0887eae742bd79c9": [
     [
@@ -15517,6 +15532,9 @@
   "b39959839820cb3f": "Typsätt LaTeX-matematik, till exempel $x^2$ eller \\[x^2\\], i meddelanden och Markdown-förhandsvisningar. Inmatningsfältet behåller TeX-källan redigerbar.",
   "fbf55f7b88a7ed01": "Återställ matematikrendering till standard",
   "742e09370bcf1022": "Rendera matematik",
+  "bc09dd4dd91ab50e": "Collapse earlier replies and show links or headings in the latest reply.",
+  "c5a3d51dd921a819": "Återställ fokusläget till standard",
+  "20321cc579b2cc31": "Fokusläge",
   "d63c0bde4186681f": "Ange hur snabbt paneler öppnas och stängs.",
   "a7bf434e6b31c8fd": "Animationstid för paneler",
   "2d88cd7fbd517a40": "Återställ panelanimationer till standard",
@@ -15751,6 +15769,12 @@
   "6b411a91562115ed": ["Tillagd i ", ["target"], " för ", ["environment"], "."],
   "a438696633d7b7de": ["Inga cookies importerades för ", ["environment"], "."],
   "4050e5eae632fe5e": ["Det fanns inga cookies att importera för ", ["environment"], "."],
+  "0d54a4c581ad6616": [
+    ["target"],
+    " hålls nu synkad med ",
+    ["browser"],
+    ". Rensa dess cookies för att sluta."
+  ],
   "6312d1646e5e3217": "Överhoppade",
   "d6d2c6d7f90346d7": [
     "Avsluta ",
@@ -17045,6 +17069,7 @@
   "4a8e8711b4bc9801": "Inmatningsfält: motsatt köa- eller styr om-åtgärd",
   "e576e5296c0e150a": "Inmatningsfält: starta i bakgrunden",
   "306462f7543ee037": "Inmatningsfält: skicka och starta ny tråd",
+  "d19b46212f2f8431": "Skrivfält: Skicka i en ny sidochatt",
   "b5bff551bd7a6858": "Inmatningsfält: starta eller avsluta diktering",
   "2f33fd4ba878579a": "Kö: skicka första köade meddelandet",
   "f86dc7ceaa1160a9": "Kö: redigera senaste köade meddelandet",
@@ -17105,6 +17130,8 @@
   "e1fd2948276c18e3": "Tråd: ångra",
   "a3bcedcc70a86ee9": "Användning: kostnad",
   "b8816b28178657f0": "Användning: token",
+  "aec14472fea2758b": "Användning: Turer",
+  "f00953fc0c85d582": "Användning: Hastighet",
   "933f40af3b5876b3": "Användning: gränser",
   "2d83bb4eaf928741": "Användning: period: senaste 24 h",
   "186789c94ac9930b": "Användning: period: 7 dagar",
@@ -20650,6 +20677,7 @@
   "b5c67211f1634ede": "anpassa layout sidofält tråd rad kort gren worktree miljö dator projekt pull request ärenden terminaler agenter dölj flytta",
   "a9c3ac6e1ee4a822": "resonemang ansträngning tänkande staplar diagram ord etikett nivå inmatningsfält",
   "d588ba32a73e7116": "latex tex katex ekvationer formler markdown",
+  "0ad1c4da093c7dbd": "fäll ihop minimera färdiga svar github länkar pull requests mp4 video kompakt",
   "083607c9731cf2e5": "dev nightly latest kanal grafik pill etikett dölj ingen",
   "d63f5cf5fed19b5b": "typografi typsnitt familj storlek system sans",
   "12133f2f0cd67b83": "typografi typsnitt familj storlek inmatningsfält inmatning",
@@ -20888,6 +20916,7 @@
   "2fbd421139ce3c29": "Gå tillbaka",
   "c4828c33d09ed09c": "Gå framåt",
   "18600b36873c0a35": "T3 Code start",
+  "afdea674b00f33cc": "Visa hela svar",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21619,14 +21648,27 @@
       }
     ]
   ],
+  "15c0187f81a806c5": [["scheduled"], " schemalagda · ", ["delegated"], " delegerade"],
   "d818fe0e2e529c56": "API-uppskattning",
   "5966626a3cd05f14": "Detaljer om användning utan pris",
   "a9f93d88f46da966": [["share"], " av kostnaden · ", ["tokens"], " token"],
   "537e46319d96bb6d": [["share"], " av token · ", ["cost"]],
+  "9968cc7822c5bf32": [
+    ["share"],
+    " av turerna · ",
+    ["scheduled"],
+    " schemalagda · ",
+    ["delegated"],
+    " delegerade · ",
+    ["tokens"],
+    " token"
+  ],
   "68fe54fc4a6d82fb": "Bearbetade token per timme",
   "f1c45cccbcfd7a51": "Kostnad per timme",
+  "c9aefa02806ffd96": "Turer per timme",
   "0c581a229e4b9f18": "Bearbetade token per dag",
   "49d64133cd934a93": "Kostnad per dag",
+  "74b1034bcdd1b976": "Turer per dag",
   "1970dd579f8318a4": "Bearbetade token",
   "30337227be32fc13": "Cachad indata",
   "75c9bfc379dc7215": "Ej cachad indata",
@@ -21677,6 +21719,9 @@
   "f144193ca84271f5": "Kostnad",
   "fc41173bcd7495a4": "Andel",
   "b4ae29a86f8a6ade": "Token",
+  "74dadde9f8390c68": "Turer",
+  "94490c7706243363": "Schemalagda",
+  "25e451e31628e9de": "Delegerade",
   "49c4cd88ca4d260a": "Ingen aktivitet i det här fönstret.",
   "0a492183a4c7bb3d": "Utan pris",
   "7853bd9e23f25bb6": "Totalt",
@@ -21732,8 +21777,26 @@
   ],
   "5ea59c69eab27009": "Bearbetade token per timme per leverantör",
   "c11edf3b18611877": "Kostnad per timme per leverantör",
+  "25f0007583407c10": "Turer per timme och leverantör",
   "b29c533ced7a7884": "Bearbetade token per dag per leverantör",
   "5785fd3d7b2b3e8d": "Kostnad per dag per leverantör",
+  "96f2be0eebad2eb3": "Turer per dag och leverantör",
+  "196492c406b698ca": [["baseline"], " = 100% · higher is faster"],
+  "9533a27c98bd38bb": "Baseline",
+  "00f726b9364527ec": "Model speed",
+  "dac57e29fa6fc916": "Speed display",
+  "6abf5a5aa5122724": "Model / tier",
+  "0a5c2d1a03876bbb": "Turer",
+  "3e9118144635f8e4": "Output speed",
+  "29ba1d1f5743af4a": "Time / 1,000 tokens · lower is faster",
+  "0defcfc5e99f160c": "Turn finish time percentile",
+  "cc9a565a0ec15063": "Turn finish time",
+  "aff26cabc4c43c5f": "Submitted → completed · lower is faster",
+  "62618dbbba63ca6a": "Model speed",
+  "1734ba77e8e5f188": "Relative %",
+  "1ab13204f798b616": "Absolute time",
+  "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
+  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
   "5012753505e77a68": "Indata",
   "28b61d66af6934a2": "Cacheläsning",
   "8a51da6d48b38844": "Cacheskrivning",
@@ -21751,6 +21814,7 @@
   "ffcc98184d347eb2": ["Modellmappningar får inte bilda en cykel på ", ["target"], "."],
   "bb73dd0d9c91a45a": "Uppdatera servern för att mappa modeller",
   "00933e00ea3ba26b": "Kunde inte spara. Försök igen.",
+  "b971c34c2a6001c1": "Hastighet",
   "99a4c3e88fad5453": "Gränser",
   "d62deebbf56a21aa": "Senaste 24 h",
   "31d67745f32ff01e": "7 dagar",

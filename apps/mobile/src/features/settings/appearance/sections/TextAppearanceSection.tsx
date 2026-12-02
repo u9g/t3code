@@ -144,7 +144,7 @@ export function TextAppearanceSection() {
       <SettingsSwitchRow
         disabled={!isReady}
         icon="arrow.down.right.and.arrow.up.left"
-        label={gt("Focus mode")}
+        label={gt`Focus mode`}
         value={focusModeEnabled}
         onValueChange={setFocusModeEnabled}
       />

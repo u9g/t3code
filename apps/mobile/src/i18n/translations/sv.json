@@ -2197,6 +2197,7 @@
   "80015361e96c9fa9": "System",
   "16f6b88e3730bacf": "Ljust",
   "72fcf8a60ce58eb4": "Mörkt",
+  "20321cc579b2cc31": "Fokusläge",
   "bec46ffe0214885b": "Lund",
   "5c29fd4f1c06394c": "Hav",
   "d25a9db990248157": "Glöd",
@@ -3954,6 +3955,7 @@
   "0ffc40a6b1b0d648": ["Hantera användning på ", ["host"]],
   "b8e877bba55ea3a9": "Kostnad",
   "dab15818ceaf3daa": "Token",
+  "aecfd74f4baabd77": "Turer",
   "61d53d6d3bf8a11b": "Gränser",
   "b5d9ada59fb5a6a6": "24 h",
   "38a1344129f36659": "7 d",
@@ -3966,9 +3968,35 @@
   "85cec19205032d9a": "Användning",
   "2a9c310dfe03acff": "Delad användning i ChatGPT",
   "3ef8f53ea80006dd": [["accounts"], ". Öppna ChatGPT med kontot du anslöt."],
+  "74b1034bcdd1b976": "Turer per dag",
   "7b93ae1a94cbf801": "Rå tokenkostnad",
   "1970dd579f8318a4": "Bearbetade token",
+  "0a5c2d1a03876bbb": "Turer",
   "5adf08393a398d50": "* om det debiterades till fullt API-pris",
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["scheduled"],
+          " schemalagda · ",
+          ["delegated"],
+          " delegerade · i ",
+          ["sessions"],
+          " session"
+        ],
+        "other": [
+          ["scheduled"],
+          " schemalagda · ",
+          ["delegated"],
+          " delegerade · i ",
+          ["sessions"],
+          " sessioner"
+        ]
+      }
+    ]
+  ],
   "f76787a89714a83e": [
     [
       "count",
@@ -3995,6 +4023,16 @@
   "d86785f65e61d31d": ["inkl. ", ["tokens"], " resonerande"],
   "1b5bc8f1067541c6": "Utan pris",
   "ed0cb4855d8883bf": "av posterna, inte med i kostnaden",
+  "9968cc7822c5bf32": [
+    ["share"],
+    " av turerna · ",
+    ["scheduled"],
+    " schemalagda · ",
+    ["delegated"],
+    " delegerade · ",
+    ["tokens"],
+    " token"
+  ],
   "9a72bddd0bfab649": "Totalt",
   "e08a6f51e72ab50f": "Kostnad",
   "79eeb28b12199fd3": "Per typ",
@@ -4008,6 +4046,14 @@
   "ad023fae4ab1cca4": "Snabb",
   "7bb15878b4ca3ccb": "Ultrasnabb",
   "6c9aa89730dc32f3": "Per modell",
+  "fb933dd9be549b01": [
+    ["share"],
+    " av turerna · ",
+    ["scheduled"],
+    " schemalagda · ",
+    ["delegated"],
+    " delegerade"
+  ],
   "fa9f7f538b97854d": [["share"], " av token · inga kända priser"],
   "c6cd87704b0dea55": ["inga kända priser · ", ["tokens"], " tokens"],
   "2f3938b87c64406c": "Utan pris",
@@ -4314,6 +4360,8 @@
       }
     ]
   ],
+  "520660d4e72ed608": "Fäll ihop svaret",
+  "a446b7f3c1218758": "Visa hela svaret",
   "9971ae2cae1008af": "Kontrollerar status",
   "040125bbae5057f0": "Inte ett repo",
   "fbbe7bcdb2d3a858": [
@@ -13020,6 +13068,7 @@
   "a271445be61b4592": "Filtrera användningsmiljöer",
   "f1c45cccbcfd7a51": "Kostnad per timme",
   "68fe54fc4a6d82fb": "Bearbetade token per timme",
+  "c9aefa02806ffd96": "Turer per timme",
   "49d64133cd934a93": "Kostnad per dag",
   "0c581a229e4b9f18": "Bearbetade token per dag",
   "a9f93d88f46da966": [["share"], " av kostnaden · ", ["tokens"], " token"],

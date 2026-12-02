@@ -2175,6 +2175,7 @@
   "80015361e96c9fa9": "System",
   "16f6b88e3730bacf": "Hell",
   "72fcf8a60ce58eb4": "Dunkel",
+  "20321cc579b2cc31": "Fokusmodus",
   "bec46ffe0214885b": "Hain",
   "5c29fd4f1c06394c": "Ozean",
   "d25a9db990248157": "Glut",
@@ -3961,6 +3962,7 @@
   "0ffc40a6b1b0d648": ["Nutzung auf ", ["host"], " verwalten"],
   "b8e877bba55ea3a9": "Kosten",
   "dab15818ceaf3daa": "Tokens",
+  "aecfd74f4baabd77": "Gesprächsrunden",
   "61d53d6d3bf8a11b": "Limits",
   "b5d9ada59fb5a6a6": "24 Std.",
   "38a1344129f36659": "7 T.",
@@ -3976,9 +3978,35 @@
   "85cec19205032d9a": "Nutzung",
   "2a9c310dfe03acff": "Geteilte ChatGPT-Nutzung",
   "3ef8f53ea80006dd": [["accounts"], ". Öffne ChatGPT mit dem Konto, das du verbunden hast."],
+  "74b1034bcdd1b976": "Gesprächsrunden pro Tag",
   "7b93ae1a94cbf801": "Rohe Token-Kosten",
   "1970dd579f8318a4": "Verarbeitete Tokens",
+  "0a5c2d1a03876bbb": "Gesprächsrunden",
   "5adf08393a398d50": "* bei Abrechnung zum vollen API-Preis",
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["scheduled"],
+          " geplant · ",
+          ["delegated"],
+          " delegiert · in ",
+          ["sessions"],
+          " Sitzung"
+        ],
+        "other": [
+          ["scheduled"],
+          " geplant · ",
+          ["delegated"],
+          " delegiert · in ",
+          ["sessions"],
+          " Sitzungen"
+        ]
+      }
+    ]
+  ],
   "f76787a89714a83e": [
     [
       "count",
@@ -4005,6 +4033,16 @@
   "d86785f65e61d31d": ["inkl. ", ["tokens"], " Reasoning"],
   "1b5bc8f1067541c6": "Ohne Preis",
   "ed0cb4855d8883bf": "der Einträge, nicht in den Kosten enthalten",
+  "9968cc7822c5bf32": [
+    ["share"],
+    " der Gesprächsrunden · ",
+    ["scheduled"],
+    " geplant · ",
+    ["delegated"],
+    " delegiert · ",
+    ["tokens"],
+    " Tokens"
+  ],
   "9a72bddd0bfab649": "Summen",
   "e08a6f51e72ab50f": "Kosten",
   "79eeb28b12199fd3": "Nach Typ",
@@ -4018,6 +4056,14 @@
   "ad023fae4ab1cca4": "Schnell",
   "7bb15878b4ca3ccb": "Ultraschnell",
   "6c9aa89730dc32f3": "Nach Modell",
+  "fb933dd9be549b01": [
+    ["share"],
+    " der Gesprächsrunden · ",
+    ["scheduled"],
+    " geplant · ",
+    ["delegated"],
+    " delegiert"
+  ],
   "fa9f7f538b97854d": [["share"], " der Tokens · keine bekannten Preise"],
   "c6cd87704b0dea55": ["keine bekannten Tarife · ", ["tokens"], " Tokens"],
   "2f3938b87c64406c": "Ohne Preis",
@@ -4324,6 +4370,8 @@
       }
     ]
   ],
+  "520660d4e72ed608": "Antwort einklappen",
+  "a446b7f3c1218758": "Vollständige Antwort anzeigen",
   "9971ae2cae1008af": "Status wird geprüft",
   "040125bbae5057f0": "Kein Repository",
   "fbbe7bcdb2d3a858": [
@@ -13172,6 +13220,7 @@
   "a271445be61b4592": "Nutzungsumgebungen filtern",
   "f1c45cccbcfd7a51": "Kosten pro Stunde",
   "68fe54fc4a6d82fb": "Verarbeitete Tokens pro Stunde",
+  "c9aefa02806ffd96": "Gesprächsrunden pro Stunde",
   "49d64133cd934a93": "Kosten pro Tag",
   "0c581a229e4b9f18": "Verarbeitete Tokens pro Tag",
   "a9f93d88f46da966": [

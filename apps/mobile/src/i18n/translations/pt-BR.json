@@ -2211,6 +2211,7 @@
   "80015361e96c9fa9": "Sistema",
   "16f6b88e3730bacf": "Claro",
   "72fcf8a60ce58eb4": "Escuro",
+  "20321cc579b2cc31": "Modo foco",
   "bec46ffe0214885b": "Bosque",
   "5c29fd4f1c06394c": "Oceano",
   "d25a9db990248157": "Brasa",
@@ -3977,6 +3978,7 @@
   "0ffc40a6b1b0d648": ["Gerencie o uso em ", ["host"]],
   "b8e877bba55ea3a9": "Custo",
   "dab15818ceaf3daa": "Tokens",
+  "aecfd74f4baabd77": "Turnos",
   "61d53d6d3bf8a11b": "Limites",
   "b5d9ada59fb5a6a6": "24 h",
   "38a1344129f36659": "7 d",
@@ -3992,9 +3994,35 @@
   "85cec19205032d9a": "Uso",
   "2a9c310dfe03acff": "Uso compartilhado do ChatGPT",
   "3ef8f53ea80006dd": [["accounts"], ". Abra o ChatGPT com a conta que você conectou."],
+  "74b1034bcdd1b976": "Turnos por dia",
   "7b93ae1a94cbf801": "Custo bruto de tokens",
   "1970dd579f8318a4": "Tokens processados",
+  "0a5c2d1a03876bbb": "Turnos",
   "5adf08393a398d50": "* se cobrado pela taxa cheia da API",
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["scheduled"],
+          " agendados · ",
+          ["delegated"],
+          " delegados · em ",
+          ["sessions"],
+          " sessão"
+        ],
+        "other": [
+          ["scheduled"],
+          " agendados · ",
+          ["delegated"],
+          " delegados · em ",
+          ["sessions"],
+          " sessões"
+        ]
+      }
+    ]
+  ],
   "f76787a89714a83e": [
     [
       "count",
@@ -4021,6 +4049,16 @@
   "d86785f65e61d31d": ["incl. ", ["tokens"], " de raciocínio"],
   "1b5bc8f1067541c6": "Sem preço",
   "ed0cb4855d8883bf": "dos registros, fora do custo",
+  "9968cc7822c5bf32": [
+    ["share"],
+    " dos turnos · ",
+    ["scheduled"],
+    " agendados · ",
+    ["delegated"],
+    " delegados · ",
+    ["tokens"],
+    " tokens"
+  ],
   "9a72bddd0bfab649": "Totais",
   "e08a6f51e72ab50f": "Custo",
   "79eeb28b12199fd3": "Por tipo",
@@ -4034,6 +4072,14 @@
   "ad023fae4ab1cca4": "Rápido",
   "7bb15878b4ca3ccb": "Ultrarrápido",
   "6c9aa89730dc32f3": "Por modelo",
+  "fb933dd9be549b01": [
+    ["share"],
+    " dos turnos · ",
+    ["scheduled"],
+    " agendados · ",
+    ["delegated"],
+    " delegados"
+  ],
   "fa9f7f538b97854d": [["share"], " dos tokens · sem taxas conhecidas"],
   "c6cd87704b0dea55": ["sem tarifas conhecidas · ", ["tokens"], " tokens"],
   "2f3938b87c64406c": "Sem preço",
@@ -4340,6 +4386,8 @@
       }
     ]
   ],
+  "520660d4e72ed608": "Recolher resposta",
+  "a446b7f3c1218758": "Mostrar resposta completa",
   "9971ae2cae1008af": "Verificando status",
   "040125bbae5057f0": "Não é um repositório",
   "fbbe7bcdb2d3a858": [
@@ -13125,6 +13173,7 @@
   "a271445be61b4592": "Filtrar ambientes do uso",
   "f1c45cccbcfd7a51": "Custo por hora",
   "68fe54fc4a6d82fb": "Tokens processados por hora",
+  "c9aefa02806ffd96": "Turnos por hora",
   "49d64133cd934a93": "Custo por dia",
   "0c581a229e4b9f18": "Tokens processados por dia",
   "a9f93d88f46da966": [

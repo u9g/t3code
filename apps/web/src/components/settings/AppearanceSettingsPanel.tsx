@@ -404,13 +404,11 @@ export function AppearanceSettingsPanel() {
         />
         <SettingsRow
           {...searchableSetting("focus-mode")}
-          description={gt(
-            "Collapse earlier replies while keeping the thread's final reply expanded.",
-          )}
+          description={gt`Collapse earlier replies and show links or headings in the latest reply.`}
           resetAction={
             settings.focusModeEnabled !== DEFAULT_UNIFIED_SETTINGS.focusModeEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset focus mode to default")}
+                ariaLabel={gt`Reset focus mode to default`}
                 onClick={() =>
                   updateSettings({ focusModeEnabled: DEFAULT_UNIFIED_SETTINGS.focusModeEnabled })
                 }
@@ -421,7 +419,7 @@ export function AppearanceSettingsPanel() {
             <Switch
               checked={settings.focusModeEnabled}
               onCheckedChange={(checked) => updateSettings({ focusModeEnabled: Boolean(checked) })}
-              aria-label={gt("Focus mode")}
+              aria-label={gt`Focus mode`}
             />
           }
         />

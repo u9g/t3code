@@ -2189,6 +2189,7 @@
   "80015361e96c9fa9": "System",
   "16f6b88e3730bacf": "Light",
   "72fcf8a60ce58eb4": "Dark",
+  "20321cc579b2cc31": "Focus mode",
   "bec46ffe0214885b": "Grove",
   "5c29fd4f1c06394c": "Ocean",
   "d25a9db990248157": "Ember",
@@ -3923,6 +3924,7 @@
   "0ffc40a6b1b0d648": ["Manage usage at ", ["host"]],
   "b8e877bba55ea3a9": "Cost",
   "dab15818ceaf3daa": "Tokens",
+  "aecfd74f4baabd77": "Turns",
   "61d53d6d3bf8a11b": "Limits",
   "b5d9ada59fb5a6a6": "24h",
   "38a1344129f36659": "7d",
@@ -3938,9 +3940,35 @@
   "85cec19205032d9a": "Usage",
   "2a9c310dfe03acff": "ChatGPT shared usage",
   "3ef8f53ea80006dd": [["accounts"], ". Open ChatGPT with the account you connected."],
+  "74b1034bcdd1b976": "Daily turns",
   "7b93ae1a94cbf801": "Raw token cost",
   "1970dd579f8318a4": "Processed tokens",
+  "0a5c2d1a03876bbb": "Turns",
   "5adf08393a398d50": "* if billed at full API rate",
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["scheduled"],
+          " scheduled · ",
+          ["delegated"],
+          " delegated · across ",
+          ["sessions"],
+          " session"
+        ],
+        "other": [
+          ["scheduled"],
+          " scheduled · ",
+          ["delegated"],
+          " delegated · across ",
+          ["sessions"],
+          " sessions"
+        ]
+      }
+    ]
+  ],
   "f76787a89714a83e": [
     [
       "count",
@@ -3967,6 +3995,16 @@
   "d86785f65e61d31d": ["incl. ", ["tokens"], " reasoning"],
   "1b5bc8f1067541c6": "Unpriced",
   "ed0cb4855d8883bf": "of records, excluded from cost",
+  "9968cc7822c5bf32": [
+    ["share"],
+    " of turns · ",
+    ["scheduled"],
+    " scheduled · ",
+    ["delegated"],
+    " delegated · ",
+    ["tokens"],
+    " tokens"
+  ],
   "9a72bddd0bfab649": "Totals",
   "e08a6f51e72ab50f": "Cost",
   "79eeb28b12199fd3": "By type",
@@ -3980,6 +4018,14 @@
   "ad023fae4ab1cca4": "Fast",
   "7bb15878b4ca3ccb": "Ultrafast",
   "6c9aa89730dc32f3": "By model",
+  "fb933dd9be549b01": [
+    ["share"],
+    " of turns · ",
+    ["scheduled"],
+    " scheduled · ",
+    ["delegated"],
+    " delegated"
+  ],
   "fa9f7f538b97854d": [["share"], " of tokens · no known rates"],
   "c6cd87704b0dea55": ["no known rates · ", ["tokens"], " tokens"],
   "2f3938b87c64406c": "Unpriced",
@@ -4286,6 +4332,8 @@
       }
     ]
   ],
+  "520660d4e72ed608": "Collapse reply",
+  "a446b7f3c1218758": "Show full reply",
   "9971ae2cae1008af": "Checking status",
   "040125bbae5057f0": "Not a repo",
   "fbbe7bcdb2d3a858": [
@@ -12922,6 +12970,7 @@
   "a271445be61b4592": "Filter usage environments",
   "f1c45cccbcfd7a51": "Hourly cost",
   "68fe54fc4a6d82fb": "Hourly processed tokens",
+  "c9aefa02806ffd96": "Hourly turns",
   "49d64133cd934a93": "Daily cost",
   "0c581a229e4b9f18": "Daily processed tokens",
   "a9f93d88f46da966": [

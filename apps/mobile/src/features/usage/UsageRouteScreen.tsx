@@ -70,7 +70,7 @@ import { UsageDailyChart } from "./UsageDailyChart";
 import { toggleUsageEnvironment } from "./usageEnvironmentSelection";
 import { useRefreshLimits } from "./UsageLimitsSection";
 import { UsageLimitsSection } from "./UsageLimitsPooled";
-import type { UsageChartMetric } from "./usageChartData";
+import { DELEGATED_COLOR, SCHEDULED_COLOR, type UsageChartMetric } from "./usageChartData";
 import {
   PROVIDER_LABEL,
   PROVIDER_ORDER,
@@ -82,6 +82,7 @@ type UsageView = UsageChartMetric | "limits";
 const VIEW_OPTIONS = [
   { value: "cost", label: msg({ context: "usage view tab" })`Cost` },
   { value: "tokens", label: msg({ context: "usage view tab" })`Tokens` },
+  { value: "turns", label: msg({ context: "usage view tab" })`Turns` },
   { value: "limits", label: msg({ context: "usage view tab, subscription limits" })`Limits` },
 ] as const satisfies readonly { value: UsageView; label: string | Msg }[];
 
@@ -209,6 +210,9 @@ function UsageScreen(props: {
         day: hour.hourStart,
         costUsd: hour.costUsd,
         totalTokens: hour.totalTokens,
+        prompts: hour.prompts,
+        scheduledPrompts: hour.scheduledPrompts,
+        delegatedPrompts: hour.delegatedPrompts,
         byProvider: hour.byProvider,
       }))
     : merged.daily;
@@ -216,7 +220,7 @@ function UsageScreen(props: {
   const [refreshingUsage, setRefreshingUsage] = useState(false);
   const refreshingRef = useRef(false);
   const showingLimits = view === "limits";
-  const metric: UsageChartMetric = view === "tokens" ? "tokens" : "cost";
+  const metric: UsageChartMetric = view === "limits" ? "cost" : view;
   const progress = usageProgress(
     selectedEnvironments,
     {
@@ -458,7 +462,11 @@ function UsageScreen(props: {
                           <View className="flex-row gap-6">
                             <View className="w-72 gap-4 rounded-[24px] border-continuous bg-grouped-card p-4">
                               <UsageSummary merged={merged} metric={metric} />
-                              <UsageRows entries={merged.providers} metric={metric} />
+                              <UsageRows
+                                entries={merged.providers}
+                                metric={metric}
+                                totalPrompts={merged.prompts}
+                              />
                             </View>
                             <View className="min-w-0 flex-1">
                               <ChartCard
@@ -469,10 +477,14 @@ function UsageScreen(props: {
                                   isPast24Hours
                                     ? metric === "cost"
                                       ? gt`Hourly cost`
-                                      : gt`Hourly processed tokens`
+                                      : metric === "tokens"
+                                        ? gt`Hourly processed tokens`
+                                        : gt`Hourly turns`
                                     : metric === "cost"
                                       ? gt`Daily cost`
-                                      : gt`Daily processed tokens`
+                                      : metric === "tokens"
+                                        ? gt`Daily processed tokens`
+                                        : gt`Daily turns`
                                 }
                               />
                             </View>
@@ -485,13 +497,16 @@ function UsageScreen(props: {
                           isPast24Hours={isPast24Hours}
                           columns={width >= 900 ? 6 : wide ? 3 : 2}
                         />
-                        <BreakdownSection merged={merged} metric={metric} wide={wide} />
+                        {metric !== "turns" ? (
+                          <BreakdownSection merged={merged} metric={metric} wide={wide} />
+                        ) : null}
                         {merged.models.length > 0 ? (
                           <SettingsSection title={gt`By model`}>
                             <View className="p-4">
                               <UsageRows
                                 entries={merged.models}
                                 metric={metric}
+                                totalPrompts={merged.prompts}
                                 columns={wide ? 2 : 1}
                               />
                             </View>
@@ -567,7 +582,9 @@ function ChartCard(props: {
 }) {
   const { merged, metric } = props;
   const locale = useLocale();
-  const hasActivity = props.daily.some((period) => period.totalTokens > 0);
+  const hasActivity = props.daily.some(
+    (period) => (metric === "turns" ? period.prompts : period.totalTokens) > 0,
+  );
   const [fillHeight, setFillHeight] = useState(0);
   const height = props.fill ? Math.max(fillHeight, props.height) : props.height;
   const chart = hasActivity ? (
@@ -615,7 +632,26 @@ function ChartCard(props: {
             : usageAxisDayLabel(props.untilDay, locale)}
         </Text>
       </View>
-      {props.title ? null : <UsageRows entries={merged.providers} metric={metric} />}
+      {metric === "turns" ? (
+        <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1">
+          {(
+            [
+              [gt`Scheduled`, SCHEDULED_COLOR, merged.scheduledPrompts],
+              [gt`Delegated`, DELEGATED_COLOR, merged.delegatedPrompts],
+            ] as const
+          ).map(([label, color, count]) =>
+            count === 0 ? null : (
+              <View key={label} className="flex-row items-center gap-1.5">
+                <View className="size-2 rounded-full" style={{ backgroundColor: color }} />
+                <Text className="text-xs text-foreground-muted">{label}</Text>
+              </View>
+            ),
+          )}
+        </View>
+      ) : null}
+      {props.title ? null : (
+        <UsageRows entries={merged.providers} metric={metric} totalPrompts={merged.prompts} />
+      )}
     </View>
   );
 }
@@ -661,11 +697,16 @@ function UsageSummary({
       >
         {metric === "cost"
           ? formatUsd(merged.costUsd, locale)
-          : formatTokens(merged.totalTokens, locale)}
+          : metric === "turns"
+            ? gt`${{ count: formatCount(merged.prompts, locale) }} turns`
+            : formatTokens(merged.totalTokens, locale)}
       </Text>
       <Text className="text-sm text-foreground-muted">
         {sessions}
         {metric === "cost" ? ` · ${gt`API estimate`}` : null}
+        {metric === "turns"
+          ? ` · ${gt`${{ scheduled: formatCount(merged.scheduledPrompts, locale) }} scheduled · ${{ delegated: formatCount(merged.delegatedPrompts, locale) }} delegated`}`
+          : null}
       </Text>
     </View>
   );
@@ -674,9 +715,11 @@ function UsageSummary({
 function UsageRows({
   entries,
   metric,
+  totalPrompts,
   columns = 1,
 }: {
   readonly entries: MergedUsage["providers"] | MergedUsage["models"];
+  readonly totalPrompts: number;
   readonly metric: UsageChartMetric;
   readonly columns?: 1 | 2;
 }) {
@@ -686,11 +729,14 @@ function UsageRows({
   const locale = useFormattingLocale();
   if (entries.length === 0) return null;
   const cost = metric === "cost";
+  const turns = metric === "turns";
   // Hermes lacks toSorted.
   const ordered = [...entries].sort((a, b) =>
     cost
       ? b.costUsd - a.costUsd || b.totalTokens - a.totalTokens
-      : b.totalTokens - a.totalTokens || b.costUsd - a.costUsd,
+      : turns
+        ? b.prompts - a.prompts || b.totalTokens - a.totalTokens
+        : b.totalTokens - a.totalTokens || b.costUsd - a.costUsd,
   );
   return (
     <View className="flex-row flex-wrap gap-y-4">
@@ -705,7 +751,23 @@ function UsageRows({
         const share =
           cost && unpriced
             ? null
-            : formatPercent(cost ? entry.costShare : entry.tokenShare, undefined, locale);
+            : formatPercent(
+                turns
+                  ? totalPrompts > 0
+                    ? entry.prompts / totalPrompts
+                    : 0
+                  : cost
+                    ? entry.costShare
+                    : entry.tokenShare,
+                undefined,
+                locale,
+              );
+        const turnsLabel = turns
+          ? gt`${{ count: formatCount(entry.prompts, locale) }} turns`
+          : null;
+        const serverTurns = turns
+          ? gt`${{ scheduled: formatCount(entry.scheduledPrompts, locale) }} scheduled · ${{ delegated: formatCount(entry.delegatedPrompts, locale) }} delegated`
+          : null;
         const name = model ? entry.model : PROVIDER_LABEL[provider];
         const detail = model ? PROVIDER_LABEL[provider] : sessionLabel(entry.sessions, locale, m);
         const spokenTokens = tokenLabel(
@@ -720,9 +782,14 @@ function UsageRows({
             accessibilityLabel={[
               name,
               detail,
-              cost ? amount : spokenTokens,
-              share && (cost ? gt`${{ share }} of cost` : gt`${{ share }} of tokens`),
-              cost ? spokenTokens : amount,
+              turnsLabel ?? (cost ? amount : spokenTokens),
+              share &&
+                (turns
+                  ? gt`${{ share }} of turns`
+                  : cost
+                    ? gt`${{ share }} of cost`
+                    : gt`${{ share }} of tokens`),
+              serverTurns ?? (cost ? spokenTokens : amount),
             ]
               .filter(Boolean)
               .join(", ")}
@@ -750,10 +817,10 @@ function UsageRows({
             </View>
             <View className="max-w-[46%] items-end gap-0.5">
               <Text className="text-base font-t3-medium tabular-nums text-foreground">
-                {cost ? amount : tokens}
+                {turnsLabel ?? (cost ? amount : tokens)}
               </Text>
               <Text className="text-sm tabular-nums text-foreground-muted">
-                {cost ? tokenLabel(entry.totalTokens, tokens, m) : amount}
+                {serverTurns ?? (cost ? tokenLabel(entry.totalTokens, tokens, m) : amount)}
               </Text>
             </View>
           </View>

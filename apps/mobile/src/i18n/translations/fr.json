@@ -8300,5 +8300,12 @@
   "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
   "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
   "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
-  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."]
+  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."],
+  "aecfd74f4baabd77": "Tours",
+  "74b1034bcdd1b976": "Tours par jour",
+  "0a5c2d1a03876bbb": "Tours",
+  "1f36adb14d995d20": [["count", "plural", {"one": [["scheduled"], " planifiés · ", ["delegated"], " délégués · sur ", ["sessions"], " session"], "other": [["scheduled"], " planifiés · ", ["delegated"], " délégués · sur ", ["sessions"], " sessions"]}]],
+  "9968cc7822c5bf32": [["share"], " des tours · ", ["scheduled"], " planifiés · ", ["delegated"], " délégués · ", ["tokens"], " jetons"],
+  "fb933dd9be549b01": [["share"], " des tours · ", ["scheduled"], " planifiés · ", ["delegated"], " délégués"],
+  "c9aefa02806ffd96": "Tours par heure"
 }

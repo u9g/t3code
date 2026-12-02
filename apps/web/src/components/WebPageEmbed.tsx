@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import { T } from "gt-react";
 import { ChevronRightIcon } from "lucide-react";
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -88,7 +89,12 @@ function WebPageEmbedWebview(props: {
             className={cn("size-3.5 shrink-0 transition-transform", !minimized && "rotate-90")}
           />
           <span className="truncate font-medium text-foreground">
-            {title ?? webEmbedKind(props.url)}
+            {title ??
+              (new URL(props.url).hostname === "claude.ai" ? (
+                <T>Claude artifact</T>
+              ) : (
+                <T>Notion page</T>
+              ))}
           </span>
           <span className="truncate">{webEmbedHost(props.url)}</span>
         </button>
@@ -151,10 +157,6 @@ function useEmbedPage(url: string) {
     };
   };
   return { title, bindWebview };
-}
-
-function webEmbedKind(url: string): string {
-  return new URL(url).hostname === "claude.ai" ? "Claude artifact" : "Notion page";
 }
 
 function webEmbedHost(url: string): string {

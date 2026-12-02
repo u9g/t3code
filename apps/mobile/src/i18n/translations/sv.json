@@ -8040,5 +8040,12 @@
   "bb1270b2126e33f3": ["På ", ["count"], " miljöer"],
   "7411bdeb7cecff5d": ["Logga ut alla andra klienter på ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Logga ut alla andra klienter på ", ["count"], " miljöer?"],
-  "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."]
+  "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."],
+  "aecfd74f4baabd77": "Turer",
+  "74b1034bcdd1b976": "Turer per dag",
+  "0a5c2d1a03876bbb": "Turer",
+  "1f36adb14d995d20": [["count", "plural", {"one": [["scheduled"], " schemalagda · ", ["delegated"], " delegerade · i ", ["sessions"], " session"], "other": [["scheduled"], " schemalagda · ", ["delegated"], " delegerade · i ", ["sessions"], " sessioner"]}]],
+  "9968cc7822c5bf32": [["share"], " av turerna · ", ["scheduled"], " schemalagda · ", ["delegated"], " delegerade · ", ["tokens"], " token"],
+  "fb933dd9be549b01": [["share"], " av turerna · ", ["scheduled"], " schemalagda · ", ["delegated"], " delegerade"],
+  "c9aefa02806ffd96": "Turer per timme"
 }

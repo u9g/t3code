@@ -8440,5 +8440,12 @@
   "bb1270b2126e33f3": ["Auf ", ["count"], " Umgebungen"],
   "7411bdeb7cecff5d": ["Alle anderen Clients auf ", ["environment"], " abmelden?"],
   "a3ba97233cdeb61c": ["Alle anderen Clients auf ", ["count"], " Umgebungen abmelden?"],
-  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."]
+  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."],
+  "aecfd74f4baabd77": "Gesprächsrunden",
+  "74b1034bcdd1b976": "Gesprächsrunden pro Tag",
+  "0a5c2d1a03876bbb": "Gesprächsrunden",
+  "1f36adb14d995d20": [["count", "plural", {"one": [["scheduled"], " geplant · ", ["delegated"], " delegiert · in ", ["sessions"], " Sitzung"], "other": [["scheduled"], " geplant · ", ["delegated"], " delegiert · in ", ["sessions"], " Sitzungen"]}]],
+  "9968cc7822c5bf32": [["share"], " der Gesprächsrunden · ", ["scheduled"], " geplant · ", ["delegated"], " delegiert · ", ["tokens"], " Tokens"],
+  "fb933dd9be549b01": [["share"], " der Gesprächsrunden · ", ["scheduled"], " geplant · ", ["delegated"], " delegiert"],
+  "c9aefa02806ffd96": "Gesprächsrunden pro Stunde"
 }

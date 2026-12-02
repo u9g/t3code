@@ -62,7 +62,7 @@ function status(
     label:
       review === null
         ? resolve(msg("Checks failing"))
-        : resolve(msg("{status} · checks failing"), { status: review.label }),
+        : resolve(msg`${{ status: review.label }} · checks failing`),
     toneClassName: pullRequestChecksStatePresentation("failing").toneClassName,
   };
 }

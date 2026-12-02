@@ -101,12 +101,12 @@ describe("custom model editor", () => {
         { id: "thinking", label: "Thinking", type: "boolean", currentValue: true },
       ],
     };
-    const model = { slug: "custom", name: "Custom", capabilities } satisfies Partial<ServerProviderModel>;
+    const model = { slug: "custom", name: "Custom", isCustom: false, capabilities } satisfies ServerProviderModel;
     const claude = ProviderDriverKind.make("claudeAgent");
     const cloud = ProviderDriverKind.make("claudeCloud");
     const cursor = ProviderDriverKind.make("cursor");
     const copiedOptionIds = (driver: ProviderDriverKind) =>
-      withCopiedOptions(draft({}), model as ServerProviderModel, driver).descriptors.map(({ id }) => id);
+      withCopiedOptions(draft({}), model, driver).descriptors.map(({ id }) => id);
     expect(copiedOptionIds(claude)).toEqual(["thinking"]);
     expect(copiedOptionIds(cloud)).toEqual(["thinking"]);
     expect(copiedOptionIds(cursor)).toEqual(["contextWindow", "thinking"]);

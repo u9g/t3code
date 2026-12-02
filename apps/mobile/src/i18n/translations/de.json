@@ -8817,5 +8817,12 @@
   "8df2dbefb38f01e9": "Einstellung nicht gespeichert",
   "80d6f348b2263cd0": "Einstellung in einigen Umgebungen gespeichert",
   "1c87438d92076772": ["Speichern auf ", ["label"], " fehlgeschlagen: ", ["message"]],
-  "e75521c17d51ef09": ["Gespeichert auf ", ["environments"], "."]
+  "e75521c17d51ef09": ["Gespeichert auf ", ["environments"], "."],
+  "aecfd74f4baabd77": "Gesprächsrunden",
+  "74b1034bcdd1b976": "Gesprächsrunden pro Tag",
+  "0a5c2d1a03876bbb": "Gesprächsrunden",
+  "1f36adb14d995d20": [["count", "plural", {"one": [["scheduled"], " geplant · ", ["delegated"], " delegiert · in ", ["sessions"], " Sitzung"], "other": [["scheduled"], " geplant · ", ["delegated"], " delegiert · in ", ["sessions"], " Sitzungen"]}]],
+  "9968cc7822c5bf32": [["share"], " der Gesprächsrunden · ", ["scheduled"], " geplant · ", ["delegated"], " delegiert · ", ["tokens"], " Tokens"],
+  "fb933dd9be549b01": [["share"], " der Gesprächsrunden · ", ["scheduled"], " geplant · ", ["delegated"], " delegiert"],
+  "c9aefa02806ffd96": "Gesprächsrunden pro Stunde"
 }

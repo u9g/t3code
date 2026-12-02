@@ -7708,5 +7708,12 @@
   "8df2dbefb38f01e9": "设置未保存",
   "80d6f348b2263cd0": "部分环境已保存设置",
   "1c87438d92076772": ["无法在 ", ["label"], " 上保存：", ["message"]],
-  "e75521c17d51ef09": ["已在 ", ["environments"], " 上保存。"]
+  "e75521c17d51ef09": ["已在 ", ["environments"], " 上保存。"],
+  "aecfd74f4baabd77": "轮次",
+  "74b1034bcdd1b976": "每日轮次",
+  "0a5c2d1a03876bbb": "轮次",
+  "1f36adb14d995d20": [["count", "plural", {"other": ["已计划 ", ["scheduled"], " 轮 · 已委派 ", ["delegated"], " 轮 · 共 ", ["sessions"], " 个会话"]}]],
+  "9968cc7822c5bf32": ["占总轮次的 ", ["share"], " · 已计划 ", ["scheduled"], " 轮 · 已委派 ", ["delegated"], " 轮 · ", ["tokens"], " 个 token"],
+  "fb933dd9be549b01": ["占总轮次的 ", ["share"], " · 已计划 ", ["scheduled"], " 轮 · 已委派 ", ["delegated"], " 轮"],
+  "c9aefa02806ffd96": "每小时轮次"
 }

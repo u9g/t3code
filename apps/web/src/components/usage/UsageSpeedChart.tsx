@@ -1,3 +1,4 @@
+import { T, useGT } from "gt-react";
 import { useState } from "react";
 import type { ModelSpeed } from "@t3tools/shared/usageMerge";
 
@@ -85,6 +86,7 @@ function SpeedTicks({
 }
 
 export function UsageSpeedSection({ speed }: { readonly speed: readonly ModelSpeed[] }) {
+  const gt = useGT();
   const [display, setDisplay] = useState<SpeedDisplay>("absolute");
   const [percentile, setPercentile] = useState<TurnPercentile>(50);
   const [sort, setSort] = useState<SpeedSort>({ column: "turns", direction: "descending" });
@@ -105,7 +107,7 @@ export function UsageSpeedSection({ speed }: { readonly speed: readonly ModelSpe
     Math.max(0, ...values.map((value) => value.finish ?? 0)),
     display,
   );
-  const relativeLabel = `${baseline?.label ?? "Baseline"} = 100% · higher is faster`;
+  const relativeLabel = gt`${{ baseline: baseline?.label ?? gt`Baseline` }} = 100% · higher is faster`;
 
   const sortHeader = (column: SpeedSortColumn, label: string) => (
     <InlineButton onClick={() => setSort((current) => nextSpeedSort(current, column, display))}>
@@ -119,11 +121,13 @@ export function UsageSpeedSection({ speed }: { readonly speed: readonly ModelSpe
     sort.column === column ? sort.direction : undefined;
 
   return (
-    <section className="flex flex-col gap-6" aria-label="Model speed">
+    <section className="flex flex-col gap-6" aria-label={gt`Model speed`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-medium">Model speed</h2>
+        <h2 className="text-sm font-medium">
+          <T>Model speed</T>
+        </h2>
         <ToggleGroup
-          aria-label="Speed display"
+          aria-label={gt`Speed display`}
           variant="segmented"
           value={[display]}
           onValueChange={(next) => {
@@ -131,17 +135,21 @@ export function UsageSpeedSection({ speed }: { readonly speed: readonly ModelSpe
             if (value === "relative" || value === "absolute") setDisplay(value);
           }}
         >
-          <Toggle value="relative">Relative %</Toggle>
-          <Toggle value="absolute">Absolute time</Toggle>
+          <Toggle value="relative">
+            <T>Relative %</T>
+          </Toggle>
+          <Toggle value="absolute">
+            <T>Absolute time</T>
+          </Toggle>
         </ToggleGroup>
       </div>
       {rows.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">
-          No models with more than 10 completed turns in this period.
+          <T>No models with more than 10 completed turns in this period.</T>
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-160 table-fixed text-xs" aria-label="Model speed">
+          <table className="w-full min-w-160 table-fixed text-xs" aria-label={gt`Model speed`}>
             <colgroup>
               <col className="w-[23%]" />
               <col className="w-[8%]" />
@@ -155,26 +163,28 @@ export function UsageSpeedSection({ speed }: { readonly speed: readonly ModelSpe
                   aria-sort={sortDirection("model")}
                   className="pb-4 pe-4 font-normal"
                 >
-                  {sortHeader("model", "Model / tier")}
+                  {sortHeader("model", gt`Model / tier`)}
                 </th>
                 <th
                   scope="col"
                   aria-sort={sortDirection("turns")}
                   className="pb-4 pe-5 text-right font-normal"
                 >
-                  {sortHeader("turns", "Turns")}
-                  <span className="mt-1.5 block text-3xs text-muted-foreground">Total</span>
+                  {sortHeader("turns", gt`Turns`)}
+                  <span className="mt-1.5 block text-3xs text-muted-foreground">
+                    <T>Total</T>
+                  </span>
                 </th>
                 <th
                   scope="col"
                   aria-sort={sortDirection("output")}
                   className="pb-4 pe-5 font-normal"
                 >
-                  {sortHeader("output", "Output speed")}
+                  {sortHeader("output", gt`Output speed`)}
                   <span className="mt-1.5 block text-3xs text-muted-foreground">
                     {display === "relative"
                       ? relativeLabel
-                      : "Time / 1,000 tokens · lower is faster"}
+                      : gt`Time / 1,000 tokens · lower is faster`}
                   </span>
                 </th>
                 <th scope="col" aria-sort={sortDirection("finish")} className="pb-4 font-normal">
@@ -187,7 +197,7 @@ export function UsageSpeedSection({ speed }: { readonly speed: readonly ModelSpe
                       }}
                     >
                       <SelectTrigger
-                        aria-label="Turn finish time percentile"
+                        aria-label={gt`Turn finish time percentile`}
                         size="compact"
                         className="w-auto min-w-0"
                       >
@@ -199,12 +209,12 @@ export function UsageSpeedSection({ speed }: { readonly speed: readonly ModelSpe
                         ))}
                       </SelectPopup>
                     </Select>
-                    {sortHeader("finish", "Turn finish time")}
+                    {sortHeader("finish", gt`Turn finish time`)}
                   </div>
                   <span className="mt-1.5 block text-3xs text-muted-foreground">
                     {display === "relative"
                       ? relativeLabel
-                      : "Submitted → completed · lower is faster"}
+                      : gt`Submitted → completed · lower is faster`}
                   </span>
                 </th>
               </tr>
@@ -261,7 +271,7 @@ export function UsageSpeedSection({ speed }: { readonly speed: readonly ModelSpe
           </table>
           {rows.some((row) => row.estimated) ? (
             <p className="pt-3 text-3xs text-muted-foreground">
-              ≈ Estimated generation time; tool execution and compaction are excluded.
+              <T>≈ Estimated generation time; tool execution and compaction are excluded.</T>
             </p>
           ) : null}
         </div>

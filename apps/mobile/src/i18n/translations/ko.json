@@ -7943,5 +7943,12 @@
   "8df2dbefb38f01e9": "설정이 저장되지 않음",
   "80d6f348b2263cd0": "일부 환경에만 설정이 저장됨",
   "1c87438d92076772": [["label"], "에 저장할 수 없음: ", ["message"]],
-  "e75521c17d51ef09": [["environments"], "에 저장되었습니다."]
+  "e75521c17d51ef09": [["environments"], "에 저장되었습니다."],
+  "aecfd74f4baabd77": "턴",
+  "74b1034bcdd1b976": "일별 턴",
+  "0a5c2d1a03876bbb": "턴",
+  "1f36adb14d995d20": [["count", "plural", {"other": ["예약 ", ["scheduled"], "개 · 위임 ", ["delegated"], "개 · 세션 ", ["sessions"], "개"]}]],
+  "9968cc7822c5bf32": ["전체 턴의 ", ["share"], " · 예약 ", ["scheduled"], "개 · 위임 ", ["delegated"], "개 · 토큰 ", ["tokens"], "개"],
+  "fb933dd9be549b01": ["전체 턴의 ", ["share"], " · 예약 ", ["scheduled"], "개 · 위임 ", ["delegated"], "개"],
+  "c9aefa02806ffd96": "시간별 턴"
 }

@@ -48,7 +48,7 @@ const EFFORT_CHOICES = [
   { id: "xhigh", label: msg({ context: "reasoning level" })`Extra High` },
 ] as const;
 
-const CLAUDE_DESCRIPTOR_PRESETS: ReadonlyArray<DescriptorPreset<Msg>> = [
+const CLAUDE_DESCRIPTOR_PRESETS: ReadonlyArray<DescriptorPreset<string | Msg>> = [
   {
     id: "effort",
     label: msg({ context: "model option name" })`Reasoning`,

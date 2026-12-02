@@ -2207,7 +2207,6 @@
   "80015361e96c9fa9": "Sistema",
   "16f6b88e3730bacf": "Claro",
   "72fcf8a60ce58eb4": "Oscuro",
-  "20321cc579b2cc31": "Modo de concentración",
   "bec46ffe0214885b": "Arboleda",
   "5c29fd4f1c06394c": "Océano",
   "d25a9db990248157": "Brasa",
@@ -4396,8 +4395,6 @@
       }
     ]
   ],
-  "520660d4e72ed608": "Contraer respuesta",
-  "a446b7f3c1218758": "Mostrar respuesta completa",
   "9971ae2cae1008af": "Comprobando el estado",
   "040125bbae5057f0": "No es un repositorio",
   "fbbe7bcdb2d3a858": [

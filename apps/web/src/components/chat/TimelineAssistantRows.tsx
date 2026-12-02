@@ -3,14 +3,13 @@ import { MessageId, type TurnItemId } from "@t3tools/contracts";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import { agentWorkingDirectories } from "@t3tools/client-runtime/workspace-basename-lookup";
 import { T, useGT, useMessages } from "gt-react";
-import { use, useState, type ReactNode } from "react";
+import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
-import { ChevronDownIcon, ChevronRightIcon, GitForkIcon, ReplyIcon } from "lucide-react";
-import { useClientSettings } from "~/hooks/useSettings";
+import { GitForkIcon, ReplyIcon } from "lucide-react";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
-import { Button, InlineButton } from "../ui/button";
+import { Button } from "../ui/button";
 import { ProposedPlanCard } from "./ProposedPlanCard";
 import { HtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
@@ -18,12 +17,6 @@ import { readResponseSubagents, useAssistantMessageText } from "../../state/enti
 import { MessageCopyButton } from "./MessageCopyButton";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
-import { PreviewCard, PreviewCardPopup, PreviewCardTrigger } from "~/components/ui/preview-card";
-import {
-  extractFocusLinks,
-  focusLinkParagraphs,
-  splitFocusSections,
-} from "@t3tools/shared/focusMode";
 import { cn } from "~/lib/utils";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
 import { readThreadTurnItems } from "../../state/entities";
@@ -31,44 +24,6 @@ import { useV2ItemSupport } from "../../state/v2ItemSupport";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, MessageAuthorHeading } from "./TimelineRowParts";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { create } from "zustand";
-
-/** Replies opened with "Show full reply"; outlives the row so switching threads keeps them open. */
-const useFocusExpandedStore = create<{
-  readonly ids: ReadonlySet<string>;
-  readonly setExpanded: (id: string, expanded: boolean) => void;
-}>((set) => ({
-  ids: new Set(),
-  setExpanded: (id, expanded) =>
-    set(({ ids }) => {
-      if (ids.has(id) === expanded) return {};
-      const next = new Set(ids);
-      if (expanded) next.add(id);
-      else next.delete(id);
-      return { ids: next };
-    }),
-}));
-
-function FocusPreviewCard({
-  trigger,
-  children,
-}: {
-  readonly trigger: React.ReactElement;
-  readonly children: ReactNode;
-}) {
-  return (
-    <PreviewCard>
-      <PreviewCardTrigger render={trigger} delay={0} closeDelay={120} />
-      <PreviewCardPopup
-        side="right"
-        collisionAvoidance={{ side: "none", align: "shift" }}
-        className="w-[32rem] max-w-(--available-width)"
-      >
-        <div className="max-h-[60vh] overflow-y-auto p-3">{children}</div>
-      </PreviewCardPopup>
-    </PreviewCard>
-  );
-}
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
@@ -79,55 +34,10 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
     row.projectedItem?.item.id,
   );
   const text = liveText ?? row.message.text;
-  const focusModeEnabled = useClientSettings((settings) => settings.focusModeEnabled);
-  const focusExpanded = useFocusExpandedStore((store) => store.ids.has(row.message.id));
-  const setFocusExpandedFor = useFocusExpandedStore((store) => store.setExpanded);
-  const setFocusExpanded = (expanded: boolean) => setFocusExpandedFor(row.message.id, expanded);
-  const previousReply = focusModeEnabled && ctx.focusPreviousReplyIds.has(row.message.id);
-  const focusLinks =
-    focusModeEnabled && !row.assistantCopyStreaming && !previousReply
-      ? extractFocusLinks(text)
-      : [];
-  const collapsible = previousReply || focusLinks.length > 0;
-  const focused = collapsible && !focusExpanded;
-  const messageText = focused
-    ? focusLinkParagraphs(focusLinks).join("\n\n")
-    : !row.message.streaming && !row.suppressEmptyResponse && text.trim().length === 0
+  const messageText =
+    !row.message.streaming && !row.suppressEmptyResponse && text.trim().length === 0
       ? gt`(empty response)`
       : text;
-  const focusSections =
-    focusModeEnabled && !row.assistantCopyStreaming && !collapsible
-      ? splitFocusSections(messageText)
-      : [];
-  const [openSections, setOpenSections] = useState<ReadonlySet<number>>(() => new Set());
-  const toggleSection = (index: number) =>
-    setOpenSections((current) => {
-      const next = new Set(current);
-      if (!next.delete(index)) next.add(index);
-      return next;
-    });
-  const renderMarkdown = (text: string, lineBreaks: boolean) => (
-    <ChatMarkdown
-      text={text}
-      renderInsights
-      previewMarkdownFences
-      cwd={ctx.markdownCwd}
-      agentDirectories={() =>
-        ctx.threadRef && row.projectedItem
-          ? agentWorkingDirectories(readThreadTurnItems(ctx.threadRef), row.projectedItem)
-          : []
-      }
-      threadRef={ctx.threadRef ?? undefined}
-      isStreaming={Boolean(row.message.streaming)}
-      streamingId={row.message.id}
-      lineBreaks={lineBreaks}
-      skills={ctx.skills}
-      headingLevelOffset={MESSAGE_HEADING_LEVEL}
-      onUseArtifactTemplate={ctx.onUseArtifactTemplate}
-      onRunShellCommand={ctx.onRunShellCommand}
-      onImageExpand={ctx.onImageExpand}
-    />
-  );
 
   return (
     <>
@@ -141,97 +51,28 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             request={ctx.citationRequest}
             listRef={ctx.listRef}
           >
-            {focusSections.length > 0
-              ? focusSections.map((section, index) => {
-                  if (section.heading === null) {
-                    return (
-                      <div key="intro">
-                        {renderMarkdown(
-                          section.body,
-                          shouldPreserveAssistantLineBreaks(section.body),
-                        )}
-                      </div>
-                    );
-                  }
-                  const open = openSections.has(index);
-                  const heading = (
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      aria-expanded={open}
-                      data-scroll-anchor-ignore
-                      className={cn("mt-[1lh] w-fit cursor-pointer", open && "underline")}
-                      onClick={() => toggleSection(index)}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter" && event.key !== " ") return;
-                        event.preventDefault();
-                        toggleSection(index);
-                      }}
-                    >
-                      {renderMarkdown(section.heading, false)}
-                    </div>
-                  );
-                  return (
-                    <div key={`${section.heading}\n${section.body}`}>
-                      {!section.body ? (
-                        heading
-                      ) : (
-                        <FocusPreviewCard trigger={heading}>
-                          {renderMarkdown(
-                            section.body,
-                            shouldPreserveAssistantLineBreaks(section.body),
-                          )}
-                        </FocusPreviewCard>
-                      )}
-                      {open && section.body
-                        ? renderMarkdown(
-                            section.body,
-                            shouldPreserveAssistantLineBreaks(section.body),
-                          )
-                        : null}
-                    </div>
-                  );
-                })
-              : renderMarkdown(
-                  messageText,
-                  focused || shouldPreserveAssistantLineBreaks(messageText),
-                )}
+            <ChatMarkdown
+              text={messageText}
+              renderInsights
+              previewMarkdownFences
+              cwd={ctx.markdownCwd}
+              agentDirectories={() =>
+                ctx.threadRef && row.projectedItem
+                  ? agentWorkingDirectories(readThreadTurnItems(ctx.threadRef), row.projectedItem)
+                  : []
+              }
+              threadRef={ctx.threadRef ?? undefined}
+              isStreaming={Boolean(row.message.streaming)}
+              streamingId={row.message.id}
+              lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
+              skills={ctx.skills}
+              headingLevelOffset={MESSAGE_HEADING_LEVEL}
+              onUseArtifactTemplate={ctx.onUseArtifactTemplate}
+              onRunShellCommand={ctx.onRunShellCommand}
+              onImageExpand={ctx.onImageExpand}
+            />
           </AssistantCitationSource>
         </div>
-        {collapsible ? (
-          <div className="mt-1 text-xs">
-            {focusExpanded ? (
-              <InlineButton
-                tone="muted"
-                aria-expanded
-                data-scroll-anchor-ignore
-                onClick={() => setFocusExpanded(false)}
-              >
-                <ChevronDownIcon className="size-3" />
-                <T>Collapse reply</T>
-              </InlineButton>
-            ) : (
-              <FocusPreviewCard
-                trigger={
-                  <InlineButton
-                    tone="muted"
-                    aria-expanded={false}
-                    data-scroll-anchor-ignore
-                    onClick={() => setFocusExpanded(true)}
-                  >
-                    <ChevronRightIcon className="size-3" />
-                    <T>Show full reply</T>
-                  </InlineButton>
-                }
-              >
-                {renderMarkdown(
-                  row.message.text,
-                  shouldPreserveAssistantLineBreaks(row.message.text),
-                )}
-              </FocusPreviewCard>
-            )}
-          </div>
-        ) : null}
         {!row.showAssistantMeta && row.projectedItem?.item.status === "interrupted" ? (
           <div className="mt-1.5 flex">
             <AssistantStatusBadge status="interrupted" />

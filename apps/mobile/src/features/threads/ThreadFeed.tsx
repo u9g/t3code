@@ -213,7 +213,6 @@ import {
 } from "../../native/SelectableMarkdownText";
 
 import { AppText as Text } from "../../components/ui/AppText";
-import { extractFocusLinks, splitFocusSections } from "@t3tools/shared/focusMode";
 import { VideoPreviewModal, type VideoPreviewSource } from "../../components/ui/VideoPreviewModal";
 import { markdownFileEmbedLabel, resolveMarkdownMediaPreview } from "../../lib/markdownMedia";
 import {
@@ -2023,67 +2022,6 @@ function RunFoldButton({
   );
 }
 
-function FocusAssistantMarkdown(props: {
-  readonly text: string;
-  readonly previous: boolean;
-  readonly renderMarkdown: (markdown: string) => ReactNode;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const [openSections, setOpenSections] = useState<ReadonlySet<number>>(() => new Set());
-  const links = props.previous ? [] : extractFocusLinks(props.text);
-
-  if (props.previous || links.length > 0) {
-    // Blank lines keep each link on its own line: the native renderer joins single newlines.
-    const summary = links.join("\n\n");
-    return (
-      <>
-        {expanded
-          ? props.renderMarkdown(props.text)
-          : summary
-            ? props.renderMarkdown(summary)
-            : null}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setExpanded(!expanded)}
-          className="py-1"
-        >
-          <Text className="text-xs text-foreground-muted">
-            {expanded ? <T>Collapse reply</T> : <T>Show full reply</T>}
-          </Text>
-        </Pressable>
-      </>
-    );
-  }
-
-  const sections = splitFocusSections(props.text);
-  if (sections.length === 0) return props.renderMarkdown(props.text);
-  return sections.map((section, index) => {
-    if (section.heading === null) {
-      return <View key="intro">{props.renderMarkdown(section.body)}</View>;
-    }
-    const open = openSections.has(index);
-    return (
-      <View key={`${section.heading}\n${section.body}`}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          onPress={() =>
-            setOpenSections((current) => {
-              const next = new Set(current);
-              if (!next.delete(index)) next.add(index);
-              return next;
-            })
-          }
-          className={cn("mt-3", open && "opacity-70")}
-        >
-          {props.renderMarkdown(section.heading)}
-        </Pressable>
-        {open && section.body ? props.renderMarkdown(section.body) : null}
-      </View>
-    );
-  });
-}
-
 function renderFeedEntry(
   info: { item: ThreadFeedRow; index: number },
   props: Pick<
@@ -2109,8 +2047,6 @@ function renderFeedEntry(
     readonly workRowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
     readonly workGroupScrollPositions: Map<string, ThreadWorkGroupScrollPosition>;
     readonly terminalAssistantMessageIds: ReadonlySet<string>;
-    readonly focusModeEnabled: boolean;
-    readonly focusPreviousReplyIds: ReadonlySet<string>;
     readonly unsettledTurnId: RunId | null;
     readonly compactionLabelsByEntryId: ReadonlyMap<string, { title: string; compacting: string }>;
     readonly failedRunIds: ReadonlySet<RunId>;
@@ -2826,46 +2762,18 @@ function renderFeedEntry(
       >
         {renderedText.trim().length > 0 ? (
           <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
-            {props.focusModeEnabled &&
-            message.role === "assistant" &&
-            !message.streaming &&
-            !assistantTurnStillInProgress ? (
-              <FocusAssistantMarkdown
-                text={renderedText}
-                previous={props.focusPreviousReplyIds.has(message.id)}
-                renderMarkdown={(markdown) => (
-                  <AssistantMarkdownContent
-                    markdown={markdown}
-                    environmentId={props.environmentId}
-                    {...(markdown === renderedText
-                      ? {
-                          citationSource: { threadId: props.threadId, messageId: message.id },
-                          onCiteAssistantText: props.onCiteAssistantText,
-                        }
-                      : {})}
-                    markdownStyles={styles}
-                    linkHandlers={props.markdownLinkHandlers}
-                    reply={message.projectedItem}
-                    onUseArtifactTemplate={props.onUseArtifactTemplate}
-                    renderImage={props.renderMarkdownImage}
-                    skills={props.skills}
-                  />
-                )}
-              />
-            ) : (
-              <AssistantMarkdownContent
-                markdown={renderedText}
-                environmentId={props.environmentId}
-                citationSource={{ threadId: props.threadId, messageId: message.id }}
-                onCiteAssistantText={props.onCiteAssistantText}
-                markdownStyles={styles}
-                linkHandlers={props.markdownLinkHandlers}
-                reply={message.projectedItem}
-                onUseArtifactTemplate={props.onUseArtifactTemplate}
-                renderImage={props.renderMarkdownImage}
-                skills={props.skills}
-              />
-            )}
+            <AssistantMarkdownContent
+              markdown={renderedText}
+              environmentId={props.environmentId}
+              citationSource={{ threadId: props.threadId, messageId: message.id }}
+              onCiteAssistantText={props.onCiteAssistantText}
+              markdownStyles={styles}
+              linkHandlers={props.markdownLinkHandlers}
+              reply={message.projectedItem}
+              onUseArtifactTemplate={props.onUseArtifactTemplate}
+              renderImage={props.renderMarkdownImage}
+              skills={props.skills}
+            />
           </MarkdownImageAvailableWidthContext>
         ) : null}
         <MessageAttachmentList
@@ -4159,19 +4067,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     }
     return new Set(terminalIdsByTurn.values());
   })();
-  const { focusModeEnabled } = useAppearancePreferences();
-  // Assistant replies that come before the thread's latest user message.
-  const focusPreviousReplyIds = (() => {
-    const ids = new Set<string>();
-    let laterPrompt = false;
-    for (let index = props.feed.length - 1; index >= 0; index--) {
-      const entry = props.feed[index];
-      if (entry?.type !== "message") continue;
-      if (entry.message.role === "user") laterPrompt = true;
-      else if (laterPrompt && entry.message.role === "assistant") ids.add(entry.message.id);
-    }
-    return ids;
-  })();
   // An interrupted run unfolds; a run that is no longer latest folds back.
   const [previousLatestRun, setPreviousLatestRun] = useState(props.latestRun);
   if (previousLatestRun !== props.latestRun) {
@@ -4563,8 +4458,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             workRowSizing,
             workGroupScrollPositions,
             terminalAssistantMessageIds,
-            focusModeEnabled,
-            focusPreviousReplyIds,
             unsettledTurnId,
             compactionLabelsByEntryId,
             failedRunIds,

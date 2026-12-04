@@ -52,7 +52,33 @@ const diffAtoms = await vi.hoisted(async () => {
     };
     return Atom.family((cursor: string) => Atom.make(AsyncResult.success(pages[cursor]!)));
   });
+  // A txtar whose long script pushes its changed embedded file below the fold.
+  const txtarScript = (word: string) =>
+    Array.from({ length: 30 }, (_, index) => `exec echo ${word} ${index}\n`).join("");
+  const txtarOld = `exec lk agent deploy\ncmp stdout input.json\n${txtarScript("old")}-- want.txt --\ndeployed\n-- input.json --\n{"a": 1}\n`;
+  const txtarNew = `exec lk agent deploy --yes\ncmp stdout input.json\n${txtarScript("new")}-- want.txt --\ndeployed\n-- input.json --\n{"a": 2}\n`;
+  const txtarPatch = (() => {
+    const before = txtarOld.trimEnd().split("\n");
+    const after = txtarNew.trimEnd().split("\n");
+    const path = "script/deploy.txtar";
+    return [
+      `diff --git a/${path} b/${path}`,
+      "index 1111111..2222222 100644",
+      `--- a/${path}`,
+      `+++ b/${path}`,
+      `@@ -1,${before.length} +1,${after.length} @@`,
+      ...before.flatMap((line, index) =>
+        line === after[index] ? [` ${line}`] : [`-${line}`, `+${after[index]}`],
+      ),
+      "",
+    ].join("\n");
+  })();
   return {
+    txtarOld,
+    txtarNew,
+    txtarDiffAtom: Atom.make(
+      AsyncResult.success({ patch: txtarPatch, truncated: false, nextCursor: null }),
+    ),
     // An environment query whose refetch returns equal content hands back the previous value
     // itself, so a refresh publishes a new result around the very same page.
     diffAtom: Atom.make(() => AsyncResult.success(firstPage)),
@@ -101,6 +127,7 @@ const {
   leadingSpaceDiffAtom,
   testFileDiffAtom,
   pagedDiffAtom,
+  txtarDiffAtom,
 } = diffAtoms;
 
 const mocks = vi.hoisted(() => ({
@@ -110,6 +137,7 @@ const mocks = vi.hoisted(() => ({
   onlyTestFiles: false,
   whitespaceOnly: false,
   withLeadingSpaceFile: false,
+  txtar: false,
   refreshed: false,
   diffCommits: [] as Array<string | undefined>,
   viewedPaths: null as ReadonlySet<string> | null,
@@ -123,7 +151,14 @@ function deliverViewedPaths(paths: ReadonlySet<string> | null) {
 
 vi.mock(import("~/state/use-atom-command"), async (original) => ({
   ...(await original()),
-  useAtomCommand: (() => vi.fn()) as never,
+  // Only a txtar's contents are read, to show its embedded files.
+  useAtomCommand: (() => (request?: { readonly input?: { readonly newPath?: string } }) =>
+    request?.input?.newPath?.endsWith(".txtar")
+      ? Promise.resolve({
+          _tag: "Success",
+          value: { oldContents: diffAtoms.txtarOld, newContents: diffAtoms.txtarNew },
+        })
+      : undefined) as never,
 }));
 vi.mock(import("./usePullRequestFilesViewed"), async () => {
   const { useSyncExternalStore } = await import("react");
@@ -164,6 +199,7 @@ vi.mock(import("~/state/pullRequests"), async (original) => {
         if (mocks.onlyTestFiles) return onlyTestFilesDiffAtom;
         if (mocks.whitespaceOnly) return whitespaceOnlyDiffAtom;
         if (mocks.withLeadingSpaceFile) return leadingSpaceDiffAtom;
+        if (mocks.txtar) return txtarDiffAtom;
         return mocks.withTestFile ? testFileDiffAtom : diffAtom;
       }) as never,
     },
@@ -233,6 +269,7 @@ function setup({ paged }: { paged: boolean }) {
   mocks.onlyTestFiles = false;
   mocks.whitespaceOnly = false;
   mocks.withLeadingSpaceFile = false;
+  mocks.txtar = false;
   mocks.refreshed = false;
   mocks.diffCommits = [];
   mocks.viewedPaths = null;
@@ -399,4 +436,35 @@ it("keeps an unfinished inline comment when a background refresh changes another
 
   await expect.element(screen.getByText("4 files", { exact: true })).toBeVisible();
   await expect.element(input()).toHaveValue("Unsent review note");
+});
+
+it("shows a txtar as its script and changed files, and opens a file named in the script", async () => {
+  setup({ paged: false });
+  mocks.txtar = true;
+  const container = pagedContainer();
+  await using screen = await render(tab(0), { container });
+
+  await expect
+    .element(screen.getByText("script/deploy.txtar/input.json", { exact: true }).first())
+    .toBeInTheDocument();
+  await expect.element(screen.getByText("script/deploy.txtar/want.txt")).not.toBeInTheDocument();
+  await screen.getByRole("button", { name: "Expand all files", exact: true }).click();
+  await expect.element(screen.getByText("exec echo new 0", { exact: true })).toBeVisible();
+  // The script's diff no longer carries the embedded files' rows.
+  await expect.element(screen.getByText("-- input.json --")).not.toBeInTheDocument();
+
+  const link = await vi.waitFor(() => {
+    const script = [...container.querySelectorAll("diffs-container")].find(
+      (item) =>
+        item.shadowRoot?.querySelector("[data-title]")?.textContent === "script/deploy.txtar",
+    );
+    const token = [
+      ...(script?.shadowRoot?.querySelectorAll<HTMLElement>("[data-line] span") ?? []),
+    ].find((span) => span.textContent?.endsWith("input.json"));
+    expect(token).toBeDefined();
+    return token!;
+  });
+  await userEvent.click(link);
+
+  await expectFileHeaderShown(screen, container, "script/deploy.txtar/input.json");
 });

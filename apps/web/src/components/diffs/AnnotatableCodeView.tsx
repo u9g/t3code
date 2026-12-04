@@ -12,6 +12,7 @@ import { useState, type ReactNode, type Ref } from "react";
 
 import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { fnv1a32, resolveFileDiffPath, resolveFileDiffPreviousPath } from "~/lib/diffRendering";
+import { txtarSplitForPath, type TxtarSplit } from "~/lib/txtar";
 import {
   buildDiffReviewComment,
   restoreDiffReviewCommentRange,
@@ -21,6 +22,7 @@ import {
 import { nextFileCommentId } from "../files/fileCommentAnnotations";
 import { DiffCommentAnnotation } from "./DiffCommentAnnotation";
 import { StyledDiffCodeView, type StyledDiffCodeViewOptions } from "./StyledDiffCodeView";
+import { placeTxtarComment, txtarArchiveComment } from "./txtarComments";
 
 interface DiffCommentAnnotationEntry {
   id: string;
@@ -38,6 +40,7 @@ interface DiffCommentAnnotationGroup {
 type DiffCommentLineAnnotation = DiffLineAnnotation<DiffCommentAnnotationGroup>;
 export type AnnotatableCodeViewHandle = CodeViewHandle<DiffCommentAnnotationGroup, undefined>;
 const EMPTY_REVIEW_COMMENTS: ReadonlyArray<ReviewCommentContext> = [];
+const NO_TXTAR_SPLITS: ReadonlyMap<string, TxtarSplit> = new Map();
 
 function annotationSide(range: SelectedLineRange): AnnotationSide {
   return (range.endSide ?? range.side) === "deletions" ? "deletions" : "additions";
@@ -103,6 +106,8 @@ interface AnnotatableCodeViewProps {
   onFileCollapsedChange: (fileKey: string, collapsed: boolean) => void;
   /** Git sends no patch for an image, so its row can show the file at this path instead. */
   imagePreviewPath?: (fileDiff: FileDiffMetadata) => string | null;
+  /** Txtar archives shown as entries; comments on an entry name the archive's lines. */
+  txtarSplits?: ReadonlyMap<string, TxtarSplit>;
   renderImagePreview?: (path: string) => ReactNode;
 }
 
@@ -131,6 +136,7 @@ export function AnnotatableCodeView({
   onFileCollapsedChange,
   imagePreviewPath,
   renderImagePreview,
+  txtarSplits = NO_TXTAR_SPLITS,
 }: AnnotatableCodeViewProps) {
   const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
   const removeReviewComment = useComposerDraftStore((store) => store.removeReviewComment);
@@ -167,6 +173,9 @@ export function AnnotatableCodeView({
   const items: CodeViewDiffItem<DiffCommentAnnotationGroup>[] = files.map(
     ({ fileDiff, filePath, fileKey, fileVersion, collapsed }) => {
       const persisted = reviewComments
+        .map((comment) =>
+          comment.sectionId === sectionId ? placeTxtarComment(txtarSplits, comment) : comment,
+        )
         .filter(
           (comment) =>
             comment.sectionId === sectionId &&
@@ -225,7 +234,7 @@ export function AnnotatableCodeView({
     const entry = draft?.annotation.metadata.entries.find((candidate) => candidate.id === entryId);
     const file = draft ? filesByKey.get(draft.fileKey) : undefined;
     if (!entry || !file) return;
-    const comment = buildDiffReviewComment({
+    const input = {
       id: entry.id,
       sectionId,
       sectionTitle,
@@ -233,7 +242,9 @@ export function AnnotatableCodeView({
       fileDiff: file.fileDiff,
       range: entry.range,
       text,
-    });
+    };
+    const split = txtarSplitForPath(txtarSplits, file.filePath);
+    const comment = split ? txtarArchiveComment(split, input) : buildDiffReviewComment(input);
     if (comment) addReviewComment(composerDraftTarget, comment);
     setSelectedLines(null);
     setDraft(null);

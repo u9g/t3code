@@ -138,6 +138,9 @@ import { observeIntersection } from "~/lib/observeIntersection";
 import { useReviewFilePatches } from "./diffs/useReviewFilePatches";
 import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
 import { DiffFileStatus } from "./diffs/DiffFileStatus";
+import { TXTAR_FILE_LINK_CSS, txtarFileLinkOptions } from "./diffs/txtarFileLinks";
+import { useTxtarSplits } from "./diffs/useTxtarSplits";
+import { txtarSplitForPath } from "../lib/txtar";
 import { useThreadRouteRef } from "../hooks/useThreadRouteTarget";
 import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
 import {
@@ -770,7 +773,7 @@ export default function DiffPanel({
     fileStates,
     retry,
     requestFile,
-    renderableFiles,
+    renderableFiles: reviewFiles,
     remainingFileCount,
     loadNextFiles,
   } = useReviewFilePatches({
@@ -784,6 +787,16 @@ export default function DiffPanel({
     previewInput: branchDiffPreviewInput,
     preview: renderablePatch,
   });
+  const txtar = useTxtarSplits({
+    files: reviewFiles,
+    loadDiffFiles: currentLoadDiffFiles ? loadDiffFiles : undefined,
+    scope: collapseScopeKey ?? reviewSectionId,
+    ignoreWhitespace: diffIgnoreWhitespace,
+  });
+  const renderableFiles = txtar.files;
+  // A txtar entry is a slice of its archive; actions on the file act on the archive.
+  const diskFilePath = (filePath: string) =>
+    txtarSplitForPath(txtar.splits, filePath)?.path ?? filePath;
   const refreshBranchDiffPreview = refreshPreviewQuery;
   const diffRefreshKey = `diff:${activeThreadRefreshKey ?? ""}`;
 
@@ -904,8 +917,10 @@ export default function DiffPanel({
     codeViewReveal.flush();
   });
   const revealDiffFile = (filePath: string) => {
+    // A split txtar whose script did not change shows from its first changed file.
+    const entryPath = txtar.splits.get(filePath)?.entries[0]?.name ?? filePath;
     const index = renderableFileEntries.findIndex(
-      (candidate) => resolveFileDiffPath(candidate.fileDiff) === filePath,
+      (candidate) => resolveFileDiffPath(candidate.fileDiff) === entryPath,
     );
     const file = renderableFileEntries[index];
     if (!file) return false;
@@ -1022,7 +1037,8 @@ export default function DiffPanel({
       </div>
     ) : null;
   };
-  const openDiffFile = (filePath: string) => {
+  const openDiffFile = (entryPath: string) => {
+    const filePath = diskFilePath(entryPath);
     const repositoryFile = repositoryFileTarget(filePath);
     openDiffFilePrimaryAction({
       // The file viewer reads below the thread's folder; a repository outside it opens in the editor.
@@ -1822,7 +1838,7 @@ export default function DiffPanel({
                       (node): node is HTMLElement =>
                         node instanceof HTMLElement && node.hasAttribute("data-title"),
                     );
-                    const filePath = title?.textContent;
+                    const filePath = title?.textContent && diskFilePath(title.textContent);
                     if (!filePath) return;
                     event.preventDefault();
                     const repositoryFile = repositoryFileTarget(filePath);
@@ -1857,12 +1873,13 @@ export default function DiffPanel({
                     sectionId={reviewSectionId}
                     sectionTitle={reviewSectionTitle}
                     composerDraftTarget={composerDraftTarget}
+                    txtarSplits={txtar.splits}
                     renderHeaderFilenameSuffix={(fileDiff) => {
                       const path = resolveFileDiffPath(fileDiff);
                       const state = fileStates.get(path);
                       return (
                         <DiffFileHeaderSuffix
-                          filePath={path}
+                          filePath={diskFilePath(path)}
                           workspaceRoot={activeCwd}
                           hasStat={fileStats.has(path)}
                           error={state?.error ?? false}
@@ -1871,15 +1888,21 @@ export default function DiffPanel({
                         />
                       );
                     }}
+                    unsafeCSSExtra={
+                      lazySource
+                        ? `[data-additions-count], [data-deletions-count] { display: none; }\n${TXTAR_FILE_LINK_CSS}`
+                        : TXTAR_FILE_LINK_CSS
+                    }
                     {...(lazySource
                       ? {
-                          unsafeCSSExtra:
-                            "[data-additions-count], [data-deletions-count] { display: none; }",
                           renderHeaderMetadata: (fileDiff: FileDiffMetadata) => {
                             const path = resolveFileDiffPath(fileDiff);
-                            const stat = repeatedStatPaths.has(path)
-                              ? undefined
-                              : fileStats.get(path);
+                            // The server's counts are for the whole path.
+                            const stat = txtarSplitForPath(txtar.splits, path)
+                              ? getDiffLineStat([fileDiff])
+                              : repeatedStatPaths.has(path)
+                                ? undefined
+                                : fileStats.get(path);
                             return stat ? (
                               <DiffStatLabel
                                 additions={stat.additions}
@@ -1918,6 +1941,7 @@ export default function DiffPanel({
                       stickyHeaders: true,
                       onPostRender: flushCodeView,
                       ...(currentLoadDiffFiles ? { loadDiffFiles } : {}),
+                      ...txtarFileLinkOptions(txtar.splits, revealDiffFile),
                     }}
                   />
                 </div>

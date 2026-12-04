@@ -147,7 +147,7 @@ interface RenderablePatchOptions {
 
 const WHITESPACE_EXCEPT_BOM = /[^\S\uFEFF]/g;
 
-function hideWhitespaceChanges(file: FileDiffMetadata): FileDiffMetadata {
+export function hideWhitespaceChanges(file: FileDiffMetadata): FileDiffMetadata {
   let splitDelta = 0;
   let unifiedDelta = 0;
   const hunks = file.hunks.map((hunk) => {

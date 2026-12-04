@@ -50,6 +50,7 @@ const state = vi.hoisted(() => ({
   checkpoints: [] as unknown[],
   checkpointDiff: null as Partial<OrchestrationGetTurnDiffResult> | null,
   editorOpens: [] as string[],
+  txtarContents: null as { oldContents: string; newContents: string } | null,
 }));
 
 vi.mock("~/state/server", () => ({
@@ -103,7 +104,13 @@ vi.mock("~/state/queries", () => ({
   }),
   useDebouncedValue: <A,>(value: A) => value,
 }));
-vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => async () => {} }));
+vi.mock("~/state/use-atom-command", () => ({
+  // Only a txtar's contents are read, to show its embedded files.
+  useAtomCommand: () => async (request?: { readonly input?: { readonly newPath?: string } }) =>
+    state.txtarContents && request?.input?.newPath?.endsWith(".txtar")
+      ? { _tag: "Success", value: state.txtarContents }
+      : undefined,
+}));
 vi.mock("~/editorPreferences", () => ({
   useOpenInPreferredEditor: () => async (target: string) => {
     state.editorOpens.push(target);
@@ -376,6 +383,53 @@ it.each([{ checkout: "the thread folder", repository: null }])(
   },
 );
 
+it.each([
+  { path: "entry.txtar", firstLine: "-- input.json --" },
+])(
+  "shows a type change's aggregate counts only in the panel summary for $path",
+  async ({ path, firstLine }) => {
+    using context = setup("origin/orphan");
+    state.txtarContents = { oldContents: `${firstLine}\nold 2\n`, newContents: "target" };
+    using _contents = {
+      [Symbol.dispose]() {
+        state.txtarContents = null;
+      },
+    };
+    const metadata = preview();
+    const source = {
+      ...metadata.sources[0]!,
+      files: [{ path, previousPath: null, additions: 1, deletions: 2 }],
+    };
+    state.previews.set("main", Atom.make(AsyncResult.success({ ...metadata, sources: [source] })));
+    useDiffPanelStore.getState().selectBranchBaseRef(context.threadRef, "main");
+    await using screen = await render(
+      <RegistryContext.Provider value={context.registry}>
+        <div style={{ height: 600, display: "flex", flexDirection: "column" }}>
+          <DiffPanel composerDraftTarget={context.threadRef} workspaceMutationId={null} visible />
+        </div>
+      </RegistryContext.Provider>,
+    );
+    const stats = screen.getByRole("group", { name: "1 additions, 2 deletions", exact: true });
+    await expect.element(stats).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: `Expand ${path}`, exact: true }));
+    await act(() =>
+      context.registry.set(
+        context.patch,
+        AsyncResult.success({
+          ...source,
+          diff:
+            `diff --git a/${path} b/${path}\ndeleted file mode 100644\n--- a/${path}\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-${firstLine}\n-old 2\n` +
+            `diff --git a/${path} b/${path}\nnew file mode 120000\n--- /dev/null\n+++ b/${path}\n@@ -0,0 +1 @@\n+target\n\\ No newline at end of file\n`,
+        }),
+      ),
+    );
+    await expect.element(screen.getByText(firstLine, { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("old 2", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("target", { exact: true })).toBeVisible();
+    await expect.element(stats).toHaveLength(1);
+  },
+);
+
 it.each([false])(
   "expands an unloaded file on the first click with default collapse %s",
   async (collapsed) => {
@@ -508,3 +562,70 @@ it("selects the first matching base ref on Enter after searching", async () => {
     expect(useDiffPanelStore.getState().branchBaseRefByThreadKey[key]).toBe("origin/orphan");
   });
 });
+
+it.each([false, true])(
+  "shows a branch diff's txtar as its script and changed embedded files (deferred patches: %s)",
+  async (patchesDeferred) => {
+    using context = setup("origin/orphan");
+    const script = (word: string) => `exec echo ${word}\ncmp stdout input.json\n`;
+    const oldContents = `${script("old")}-- want.txt --\ndeployed\n-- input.json --\n{"a": 1}\n`;
+    const newContents = `${script("new")}-- want.txt --\ndeployed\n-- input.json --\n{"a": 2}\n`;
+    state.txtarContents = { oldContents, newContents };
+    using _contents = {
+      [Symbol.dispose]() {
+        state.txtarContents = null;
+      },
+    };
+    const path = patchesDeferred ? "script/deferred.txtar" : "script/deploy.txtar";
+    const before = oldContents.trimEnd().split("\n");
+    const after = newContents.trimEnd().split("\n");
+    const diff = [
+      `diff --git a/${path} b/${path}`,
+      `--- a/${path}`,
+      `+++ b/${path}`,
+      `@@ -1,${before.length} +1,${after.length} @@`,
+      ...before.flatMap((line, index) =>
+        line === after[index] ? [` ${line}`] : [`-${line}`, `+${after[index]}`],
+      ),
+      "",
+    ].join("\n");
+    const metadata = preview();
+    const source = {
+      ...metadata.sources[0]!,
+      files: [{ path, previousPath: null, additions: 2, deletions: 2 }],
+      diff: patchesDeferred ? "" : diff,
+      patchesDeferred,
+    };
+    state.previews.set("main", Atom.make(AsyncResult.success({ ...metadata, sources: [source] })));
+    useDiffPanelStore.getState().selectBranchBaseRef(context.threadRef, "main");
+    await using screen = await render(
+      <RegistryContext.Provider value={context.registry}>
+        <div style={{ height: 600, display: "flex", flexDirection: "column" }}>
+          <DiffPanel composerDraftTarget={context.threadRef} workspaceMutationId={null} visible />
+        </div>
+      </RegistryContext.Provider>,
+    );
+
+    if (patchesDeferred) {
+      await userEvent.click(screen.getByRole("button", { name: `Expand ${path}`, exact: true }));
+      await act(() =>
+        context.registry.set(context.patch, AsyncResult.success({ ...source, diff })),
+      );
+    }
+    await expect
+      .element(screen.getByText(`${path}/input.json`, { exact: true }).first())
+      .toBeInTheDocument();
+    await expect.element(screen.getByText("exec echo new", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText('{"a": 2}', { exact: true })).toBeVisible();
+    await expect.element(screen.getByText(`${path}/want.txt`)).not.toBeInTheDocument();
+    await expect.element(screen.getByText("-- input.json --")).not.toBeInTheDocument();
+    if (patchesDeferred) {
+      await expect
+        .element(screen.getByRole("group", { name: "1 additions, 1 deletions", exact: true }))
+        .toHaveLength(2);
+      await expect
+        .element(screen.getByRole("group", { name: "2 additions, 2 deletions", exact: true }))
+        .toHaveLength(1);
+    }
+  },
+);

@@ -1,5 +1,8 @@
 import { parsePatchFiles } from "@pierre/diffs/utils/parsePatchFiles";
-import { hideWhitespaceChanges, type MatchLines } from "@t3tools/client-runtime/whitespace-changes";
+import {
+  hideWhitespaceChanges as filterWhitespaceChanges,
+  type MatchLines,
+} from "@t3tools/client-runtime/whitespace-changes";
 import {
   getResolvedOrResolveTheme,
   hasResolvedThemes,
@@ -165,6 +168,10 @@ const matchLines: MatchLines = (oldLines, newLines) =>
       : [],
   ) ?? [{ old: 0, new: 0, count: oldLines.length }];
 
+export function hideWhitespaceChanges(file: FileDiffMetadata): FileDiffMetadata {
+  return filterWhitespaceChanges(file, matchLines);
+}
+
 function compactPartialHunkOffsets(file: FileDiffMetadata): FileDiffMetadata {
   if (!file.isPartial) return file;
 
@@ -329,7 +336,7 @@ export function getRenderablePatch(
     });
     const sourceFiles = parsedPatches.flatMap((parsedPatch) => parsedPatch.files);
     const files = sourceFiles.map((file) => {
-      const filtered = ignoreWhitespace ? hideWhitespaceChanges(file, matchLines) : file;
+      const filtered = ignoreWhitespace ? hideWhitespaceChanges(file) : file;
       return compactPartial ? compactPartialHunkOffsets(filtered) : filtered;
     });
     if (files.length > 0) {

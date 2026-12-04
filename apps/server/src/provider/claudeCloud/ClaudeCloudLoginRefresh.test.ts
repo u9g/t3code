@@ -78,9 +78,11 @@ const fakeCli = (options: {
       if (options.spawnFailure) return yield* options.spawnFailure;
       if (options.refresh) yield* options.refresh;
       const stdout = Stream.make(new TextEncoder().encode('{"ok":false}\n'));
+      const code = ChildProcessSpawner.ExitCode(1);
       return ChildProcessSpawner.makeHandle({
         pid: ChildProcessSpawner.ProcessId(1),
-        exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(1)),
+        exitCode: Effect.succeed(code),
+        exitStatus: Effect.succeed({ _tag: "Exited", code }),
         isRunning: Effect.succeed(false),
         kill: () => Effect.void,
         unref: Effect.succeed(Effect.void),

@@ -36,7 +36,7 @@ const fakeCli = (answer: {
       if (!ChildProcess.isStandardCommand(command)) return yield* Effect.die("unexpected pipeline");
       const stdin = command.options.stdin;
       const prompt =
-        typeof stdin === "object" && "stream" in stdin && typeof stdin.stream !== "string"
+        typeof stdin === "object" && "stream" in stdin && typeof stdin.stream === "object"
           ? yield* stdin.stream.pipe(
               Stream.decodeText(),
               Stream.runFold(
@@ -54,9 +54,11 @@ const fakeCli = (answer: {
         prompt,
       });
       const stdout = encode(answer.stdout);
+      const code = ChildProcessSpawner.ExitCode(answer.exitCode ?? 0);
       return ChildProcessSpawner.makeHandle({
         pid: ChildProcessSpawner.ProcessId(1),
-        exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(answer.exitCode ?? 0)),
+        exitCode: Effect.succeed(code),
+        exitStatus: Effect.succeed({ _tag: "Exited", code }),
         isRunning: Effect.succeed(false),
         kill: () => Effect.void,
         unref: Effect.succeed(Effect.void),

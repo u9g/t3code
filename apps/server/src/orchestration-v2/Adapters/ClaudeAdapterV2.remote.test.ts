@@ -359,6 +359,7 @@ describe("ClaudeAdapterV2 remote transport", () => {
         if (Option.isNone(terminal) || terminal.value.type !== "turn.terminal") return;
         assert.equal(terminal.value.status, "failed");
         if (terminal.value.status !== "failed") return;
+        assert.isUndefined(terminal.value.promptDropped);
         assert.equal(
           terminal.value.failure.message,
           "The Claude Code cloud session couldn't check out the branch from GitHub, so it never started. Check that the branch is pushed and still exists on GitHub, then start a new thread.",

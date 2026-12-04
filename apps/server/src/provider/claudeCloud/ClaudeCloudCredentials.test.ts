@@ -72,9 +72,11 @@ const fakeSecurity = (result: { readonly stdout: string; readonly exitCode: numb
     Effect.sync(() => {
       calls.push((command as unknown as { readonly args: ReadonlyArray<string> }).args);
       const stdout = Stream.make(new TextEncoder().encode(result.stdout));
+      const code = ChildProcessSpawner.ExitCode(result.exitCode);
       return ChildProcessSpawner.makeHandle({
         pid: ChildProcessSpawner.ProcessId(1),
-        exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(result.exitCode)),
+        exitCode: Effect.succeed(code),
+        exitStatus: Effect.succeed({ _tag: "Exited", code }),
         isRunning: Effect.succeed(false),
         kill: () => Effect.void,
         unref: Effect.succeed(Effect.void),

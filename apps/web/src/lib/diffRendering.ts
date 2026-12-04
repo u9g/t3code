@@ -194,7 +194,7 @@ function diffStrippedText(oldText: string, newText: string) {
   return processFile(patch)?.hunks[0];
 }
 
-function hideWhitespaceChanges(file: FileDiffMetadata): FileDiffMetadata {
+export function hideWhitespaceChanges(file: FileDiffMetadata): FileDiffMetadata {
   let splitDelta = 0;
   let unifiedDelta = 0;
   const hunks = file.hunks.map((hunk) => {

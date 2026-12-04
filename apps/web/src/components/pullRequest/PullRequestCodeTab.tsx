@@ -127,6 +127,10 @@ import { useCodeViewScrollRestore } from "../diffs/useCodeViewScrollRestore";
 import { useHideTestFiles } from "../diffs/useHideTestFiles";
 import { diffFileTreeEntries } from "../diffs/diffFileTree.logic";
 import { StyledDiffCodeView } from "../diffs/StyledDiffCodeView";
+import { TXTAR_FILE_LINK_CSS, txtarFileLinkOptions } from "../diffs/txtarFileLinks";
+import { txtarArchiveComment, txtarSide } from "../diffs/txtarComments";
+import { useTxtarSplits } from "../diffs/useTxtarSplits";
+import { txtarSplitForPath } from "~/lib/txtar";
 import { Button, InlineButton } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
@@ -826,13 +830,34 @@ function PullRequestCodeTab({
       });
     }
   }
-  const loadedFiles =
+  const hostFiles =
     withheldFiles.size === 0
       ? pagedFiles
       : // A refreshed page may carry the file's patch itself now.
         pagedFiles.map((file) =>
           file.hunks.length === 0 ? (withheldFiles.get(resolveFileDiffPath(file)) ?? file) : file,
         );
+  // Full contents would not match the cut lines, and would bring back the lines just cut.
+  const loadFileContents = useStableCallback((fileDiff: FileDiffMetadata) =>
+    cutFiles.has(fileDiff)
+      ? Promise.reject(
+          new Error(messages(msg("Unchanged lines are unavailable in a file with cut lines."))),
+        )
+      : loadDiffFiles(fileDiff),
+  );
+  const txtar = useTxtarSplits({
+    files: hostFiles,
+    loadDiffFiles: loadFileContents,
+    scope: `pull-request:${scopeKey}`,
+    ignoreWhitespace,
+  });
+  const loadedFiles = txtar.files;
+  // The host knows a txtar entry as its archive: viewed marks, threads and comments use its lines.
+  const hostPath = (path: string) => txtarSplitForPath(txtar.splits, path)?.path ?? path;
+  const shownLine = (path: string, side: PullRequestDiffSide, line: number) =>
+    txtar.splits.get(path)?.toEntry(side === "left" ? "old" : "new", line) ?? { path, line };
+  const isFileShown = (path: string) =>
+    txtar.splits.has(path) || items.some((item) => resolveFileDiffPath(item.fileDiff) === path);
   const loadWithheldFile = useStableCallback((path: string) => {
     // The read is keyed without the head, so even a first load must not reuse an older one.
     atomRegistry.refresh(withheldFileDiff(path));
@@ -846,7 +871,7 @@ function PullRequestCodeTab({
   const linkAnchor = parsePullRequestAnchor(revealUrl);
   const linkFile =
     linkAnchor?.kind === "diff"
-      ? loadedFiles.find((file) =>
+      ? hostFiles.find((file) =>
           pullRequestDiffPathMatches(linkAnchor.digest, resolveFileDiffPath(file)),
         )
       : undefined;
@@ -892,16 +917,31 @@ function PullRequestCodeTab({
   );
   const fileTreeEntries = diffFileTreeEntries(files);
   const threadsByPath = reviewThreadsByPath(detail.reviewThreads);
+  // A thread on a split txtar shows on the entry its line falls in.
+  const splitThreads = new Map<string, Array<{ thread: PullRequestReviewThread; line: number }>>();
+  for (const split of txtar.splits.values()) {
+    for (const thread of threadsByPath.get(split.path) ?? []) {
+      if (thread.line === null) continue;
+      const shown = shownLine(thread.path, thread.side, thread.line);
+      const list = splitThreads.get(shown.path);
+      if (list) list.push({ thread, line: shown.line });
+      else splitThreads.set(shown.path, [{ thread, line: shown.line }]);
+    }
+  }
+  const threadsShownOn = (path: string) =>
+    txtarSplitForPath(txtar.splits, path)
+      ? (splitThreads.get(path) ?? [])
+      : (threadsByPath.get(path) ?? []).flatMap((thread) =>
+          thread.line === null ? [] : [{ thread, line: thread.line }],
+        );
   // File membership does not guarantee a rendered hunk for the thread.
   const placedThreadIds = (() => {
     const placed = new Set<string>();
     // Commit diffs use different line coordinates; list conversations separately.
     if (commit !== null) return placed;
     for (const file of files) {
-      for (const thread of threadsByPath.get(resolveFileDiffPath(file)) ?? []) {
-        if (thread.line !== null && isLineInFileDiff(file, thread.side, thread.line)) {
-          placed.add(thread.id);
-        }
+      for (const { thread, line } of threadsShownOn(resolveFileDiffPath(file))) {
+        if (isLineInFileDiff(file, thread.side, line)) placed.add(thread.id);
       }
     }
     return placed;
@@ -952,20 +992,21 @@ function PullRequestCodeTab({
       return created;
     };
 
-    for (const thread of threadsByPath.get(path) ?? []) {
-      if (thread.line === null || !placedThreadIds.has(thread.id)) continue;
-      groupAt(thread.side, thread.line).threads.push(thread);
+    for (const { thread, line } of threadsShownOn(path)) {
+      if (!placedThreadIds.has(thread.id)) continue;
+      groupAt(thread.side, line).threads.push(thread);
     }
     if (commit === null) {
       for (const comment of pendingComments) {
-        if (comment.path !== path) continue;
         const anchor = getReviewPositionAnchor(comment.position);
-        groupAt(anchor.side, anchor.line).pending.push(comment);
+        const shown = shownLine(comment.path, anchor.side, anchor.line);
+        if (shown.path !== path) continue;
+        groupAt(anchor.side, shown.line).pending.push(comment);
       }
     }
     if (draft !== null && draftFileKey === fileKey) {
       const anchor = getReviewPositionAnchor(draft.position);
-      groupAt(anchor.side, anchor.line).draft = draft;
+      groupAt(anchor.side, shownLine(draft.path, anchor.side, anchor.line).line).draft = draft;
     }
 
     const annotations: ReviewAnnotation[] = [...groups.values()].map((group) => ({
@@ -1061,7 +1102,7 @@ function PullRequestCodeTab({
     );
 
   const foldsAsViewed = (path: string) =>
-    filesViewedEnabled && isFileViewed(path) && !isFileViewedStale(path);
+    filesViewedEnabled && isFileViewed(hostPath(path)) && !isFileViewedStale(hostPath(path));
   const items: ReviewDiffItem[] = annotatedFiles.map(
     ({ fileKey, foldKey, path, fileDiff, annotations, annotationsVersion }) => {
       const group = foldGroup(path);
@@ -1071,8 +1112,8 @@ function PullRequestCodeTab({
         group.choices,
         foldsAsViewed(path),
       );
-      const viewed = isFileViewed(path);
-      const stale = isFileViewedStale(path);
+      const viewed = isFileViewed(hostPath(path));
+      const stale = isFileViewedStale(hostPath(path));
       let { additions, deletions } = sourceFileStats.get(fileKey) ?? getDiffLineStat([fileDiff]);
       if (additions === 0 && deletions === 0) {
         const withheld = omittedFileStats.get(path);
@@ -1152,9 +1193,14 @@ function PullRequestCodeTab({
         extendRange ? lastViewedFileKey : null,
       );
       setLastViewedFileKey(fileKey);
+      const marked = new Set<string>();
       for (const file of range) {
+        const path = hostPath(file.path);
+        if (marked.has(path)) continue;
+        marked.add(path);
+        const hostFile = hostFiles.find((candidate) => resolveFileDiffPath(candidate) === path);
         // A commit's diff names that commit's version of the file, not the head's.
-        setViewed(file.path, viewed, commit === null ? file.fileDiff.newObjectId : undefined);
+        setViewed(path, viewed, commit === null ? hostFile?.newObjectId : undefined);
       }
       for (const file of range) {
         const collapsed = foldGroup(file.path).override === null ? undefined : viewed;
@@ -1163,7 +1209,18 @@ function PullRequestCodeTab({
     },
   );
 
-  const revealFile = (path: string, range?: SelectedLineRange) => {
+  const revealFile = (requestedPath: string, requestedRange?: SelectedLineRange) => {
+    let path = requestedPath;
+    let range = requestedRange;
+    const split = txtar.splits.get(requestedPath);
+    if (split) {
+      // Host links and threads name the archive's lines; show the entry they fall in.
+      const start = range && split.toEntry(txtarSide(range.side), range.start);
+      const end = range && split.toEntry(txtarSide(range.endSide ?? range.side), range.end);
+      const shown = start && end && start.path === end.path;
+      path = shown ? start.path : (split.entries[0]?.name ?? requestedPath);
+      range = shown && range ? { ...range, start: start.line, end: end.line } : undefined;
+    }
     const item = items.find((candidate) => resolveFileDiffPath(candidate.fileDiff) === path);
     if (item === undefined) return;
     codeViewScroll.discard();
@@ -1207,14 +1264,29 @@ function PullRequestCodeTab({
     if (!file) return;
     // On a host without ranged comments a range collapses to its last line: one that silently
     // lost its first line there would be worse than one line.
-    const path = resolveFileDiffPath(file);
-    const previousPath = resolveFileDiffPreviousPath(file);
+    // A txtar entry's comment is the archive's, on the archive's lines.
+    const entryPath = resolveFileDiffPath(file);
+    const split = txtarSplitForPath(txtar.splits, entryPath);
+    const archiveStart = split?.toArchiveLine(entryPath, txtarSide(range.side), range.start);
+    const archiveEnd = split?.toArchiveLine(
+      entryPath,
+      txtarSide(range.endSide ?? range.side),
+      range.end,
+    );
+    if (split && (archiveStart == null || archiveEnd == null)) return;
+    const hostRange =
+      archiveStart != null && archiveEnd != null
+        ? { ...range, start: archiveStart, end: archiveEnd }
+        : range;
+    const hostFile = split?.archive ?? file;
+    const path = resolveFileDiffPath(hostFile);
+    const previousPath = resolveFileDiffPreviousPath(hostFile);
     const sourceFile = parsedSlices
       .flatMap((slice) => (slice?.kind === "files" ? slice.sourceFiles : []))
       .find((candidate) => resolveFileDiffPath(candidate) === path);
     const anchor =
-      (sourceFile && resolveDiffReviewAnchor(sourceFile, range, rangeComments)) ??
-      resolveDiffReviewAnchor(file, range, rangeComments);
+      (sourceFile && resolveDiffReviewAnchor(sourceFile, hostRange, rangeComments)) ??
+      resolveDiffReviewAnchor(hostFile, hostRange, rangeComments);
     if (anchor === null) {
       if (explainInvalidSelection) explainUnanchoredReviewSelection(messages);
       return;
@@ -1231,19 +1303,26 @@ function PullRequestCodeTab({
 
   const finishSelection = useStableCallback(
     (anchor: DraftAnchor, text: string, onFinish: (comment: ReviewCommentContext) => void) => {
-      const comment =
+      const split = draftFile && txtarSplitForPath(txtar.splits, resolveFileDiffPath(draftFile));
+      const input =
         draftFile === undefined || draftFileKey === null
           ? null
-          : buildDiffReviewComment({
+          : {
               id: `pull-request-selection:${diffReviewSelectionId(draftFileKey, anchor.range)}`,
               sectionId: `pull-request:${detail.number}`,
               // oxlint-disable-next-line t3code/no-untranslated-copy -- context title sent to the agent
               sectionTitle: `PR #${detail.number} review`,
-              filePath: anchor.path,
+              filePath: split ? resolveFileDiffPath(draftFile) : anchor.path,
               fileDiff: draftFile,
               range: anchor.range,
               text,
-            });
+            };
+      const comment =
+        input === null
+          ? null
+          : split
+            ? txtarArchiveComment(split, input)
+            : buildDiffReviewComment(input);
       setDraft(null);
       setSelectedLines(null);
       if (comment !== null) onFinish(comment);
@@ -1295,6 +1374,7 @@ function PullRequestCodeTab({
     );
   };
 
+  const txtarLinks = txtarFileLinkOptions(txtar.splits, revealFile);
   // The viewer redraws every visible file when an option changes, so its callbacks stay stable.
   const diffViewOptions = {
     diffStyle: diffLayout === "split" ? ("split" as const) : ("unified" as const),
@@ -1304,14 +1384,10 @@ function PullRequestCodeTab({
     preferredHighlighter: PREFERRED_HIGHLIGHTER,
     themeType: resolvedTheme,
     stickyHeaders: true,
-    // Full contents would not match the cut lines, and would bring back the lines just cut.
-    loadDiffFiles: useStableCallback((fileDiff: FileDiffMetadata) =>
-      cutFiles.has(fileDiff)
-        ? Promise.reject(
-            new Error(messages(msg("Unchanged lines are unavailable in a file with cut lines."))),
-          )
-        : loadDiffFiles(fileDiff),
-    ),
+    loadDiffFiles: loadFileContents,
+    onTokenEnter: useStableCallback(txtarLinks.onTokenEnter),
+    onTokenLeave: useStableCallback(txtarLinks.onTokenLeave),
+    onTokenClick: useStableCallback(txtarLinks.onTokenClick),
     enableGutterUtility: canSelectLines && draft === null && !withheldRefetching,
     enableLineSelection: canSelectLines && draft === null && !withheldRefetching,
     onGutterUtilityClick: useStableCallback(beginComment),
@@ -1536,7 +1612,7 @@ function PullRequestCodeTab({
     filesViewed.viewedCount <= fileCount;
   const viewedCount = usePullRequestViewedCount
     ? filesViewed.viewedCount
-    : filePaths.filter(isFileViewed).length;
+    : [...new Set(filePaths.map(hostPath))].filter(isFileViewed).length;
   const viewedCountSuffix =
     !usePullRequestViewedCount &&
     (nextCursor !== null || files.length < fileCount) &&
@@ -1941,7 +2017,7 @@ function PullRequestCodeTab({
   // positions it when it renders it.
   const answerReveal = useEffectEvent(() => {
     if (revealRequest === null || answeredRevealNonce.current === revealRequest.nonce) return;
-    if (!items.some((item) => resolveFileDiffPath(item.fileDiff) === revealRequest.path)) {
+    if (!isFileShown(revealRequest.path)) {
       if (canLoadNextSlice) loadNextSlice();
       return;
     }
@@ -1975,10 +2051,7 @@ function PullRequestCodeTab({
     }
     const key = `${scopeKey}:${revealUrl}`;
     if (answeredLink.current === key) return;
-    if (
-      !pendingLinkPath ||
-      !items.some((item) => resolveFileDiffPath(item.fileDiff) === pendingLinkPath)
-    ) {
+    if (!pendingLinkPath || !isFileShown(pendingLinkPath)) {
       if (canLoadNextSlice) loadNextSlice();
       // Every page is loaded and none has the file.
       else if (!pendingLinkPath && loadedSlices.length > 0 && nextCursor === null) {
@@ -2206,7 +2279,7 @@ function PullRequestCodeTab({
             renderHeaderPrefix={renderHeaderPrefix}
             renderHeaderMetadata={renderHeaderMetadata}
             renderAnnotation={renderAnnotation}
-            unsafeCSSExtra={pullRequestCodeTabCss}
+            unsafeCSSExtra={pullRequestCodeTabCss + "\n" + TXTAR_FILE_LINK_CSS}
           />
         </div>
         {fileTreeOpen ? (

@@ -8,6 +8,7 @@ import {
 import { describe, expect, it } from "@effect/vitest";
 import { afterEach, vi } from "vite-plus/test";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import {
@@ -418,7 +419,6 @@ describe("desktop-local bearer cache across token changes", () => {
 });
 
 describe("desktop-local secondary bootstrap", () => {
-  afterEach(() => vi.unstubAllGlobals());
   it.effect("waits for the launched backend before exchanging the secondary bootstrap token", () =>
     Effect.gen(function* () {
       const requests: string[] = [];

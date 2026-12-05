@@ -119,5 +119,4 @@ describe("customModelEditor.logic", () => {
       definitionFromDraft(draftFromDefinition(authored)).capabilities?.optionDescriptors?.[0],
     ).toMatchObject(capabilities.optionDescriptors![0]!);
   });
-
 });

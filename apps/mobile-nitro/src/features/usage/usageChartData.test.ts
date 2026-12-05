@@ -12,12 +12,16 @@ function day(
     UsageProviderKind,
     { costUsd: number; totalTokens: number },
   ][];
+  const promptCounts = { prompts: 0, scheduledPrompts: 0, delegatedPrompts: 0 };
   return {
     day: date,
     costUsd: entries.reduce((sum, [, entry]) => sum + entry.costUsd, 0),
     totalTokens: entries.reduce((sum, [, entry]) => sum + entry.totalTokens, 0),
-    byProvider: new Map(entries),
-  } as DailyTotals;
+    ...promptCounts,
+    byProvider: new Map(
+      entries.map(([provider, totals]) => [provider, { ...totals, ...promptCounts }]),
+    ),
+  };
 }
 
 describe("buildChartBars", () => {

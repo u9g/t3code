@@ -141,7 +141,6 @@ describe("stripUnservedToolOutputImageBytes", () => {
     expect(stripUnservedToolOutputImageBytes(item)).toBe(item);
   });
 
-
   it("keeps image fields whose value is not a base64 body", () => {
     const item = toolItem({
       nested: {

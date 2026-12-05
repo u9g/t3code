@@ -6,7 +6,7 @@ import {
   EventId,
   MessageId,
   type OrchestrationV2Command,
-  NodeId as WorkflowNodeId,
+  NodeId,
   type OrchestrationV2Run,
   type OrchestrationV2ProviderThread,
   ProviderThreadId,
@@ -832,7 +832,7 @@ it.effect("stops a Claude Cloud workflow through its session like a local Claude
   Effect.gen(function* () {
     // Claude Cloud runs the same agent, so its workflows stop the same way.
     const threadId = ThreadId.make("thread:workflow-stop");
-    const subagentId = WorkflowNodeId.make("node:workflow-stop");
+    const subagentId = NodeId.make("node:workflow-stop");
     const runId = RunId.make("run:workflow-stop");
     const providerThreadId = ProviderThreadId.make("provider-thread:workflow-stop");
     const providerSessionId = ProviderSessionId.make("provider-session:workflow-stop");

@@ -5,6 +5,7 @@ import type {
   OrchestrationV2Checkpoint,
   OrchestrationV2DomainEvent,
   OrchestrationV2ContextHandoff,
+  OrchestrationV2StoredEvent,
   OrchestrationV2Subagent,
   OrchestrationV2ThreadProjection,
   OrchestrationV2ThreadStreamItem,
@@ -14,11 +15,12 @@ import {
   dedupeSubagentBodies,
   dedupeTurnItemBodies,
 } from "@t3tools/shared/orchestrationV2DedupedBodies";
+import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@t3tools/shared/mcpApp";
 import {
+  commandIndicatesFailure,
   compactDynamicToolOutput,
   omitToolOutputImageData,
   toolOutputImages,
-  toolOutputIndicatesFailure,
 } from "@t3tools/shared/toolOutput";
 
 // A checkpoint over vendored or generated trees can list 15k+ files; the card needs a prefix.
@@ -42,10 +44,11 @@ function truncateDetail(
   // The marker counts toward the cap, so projecting truncated text again leaves it unchanged.
   const budget = maxBytes - TRUNCATION_MARKER_BYTES;
   // UTF-8 needs at least one byte per UTF-16 unit; encode only a potentially fitting prefix.
-  const prefix = Buffer.from(value.slice(0, budget), "utf8")
-    .subarray(0, budget)
-    .toString("utf8")
-    .replace(/\uFFFD$/u, "");
+  // Streaming without a flush drops only a split final sequence, not a literal U+FFFD.
+  const prefix = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+    Buffer.from(value.slice(0, budget), "utf8").subarray(0, budget),
+    { stream: true },
+  );
   return `${prefix}${TRUNCATION_MARKER}`;
 }
 
@@ -96,8 +99,10 @@ function summarizeDynamicValue(value: unknown): unknown {
     pendingSpace = false;
     if (firstLine.length > 160) break;
   }
+  const last = firstLine.charCodeAt(158);
+  const end = last >= 0xd800 && last <= 0xdbff ? 158 : 159;
   return {
-    summary: firstLine.length <= 160 ? firstLine : `${firstLine.slice(0, 159).trimEnd()}…`,
+    summary: firstLine.length <= 160 ? firstLine : `${firstLine.slice(0, end).trimEnd()}…`,
     truncated: true,
   };
 }
@@ -153,6 +158,11 @@ function capCheckpointItemFiles(item: OrchestrationV2TurnItem): OrchestrationV2T
 
 export function projectTurnItemForWire(item: OrchestrationV2TurnItem): OrchestrationV2TurnItem {
   switch (item.type) {
+    case "notification": {
+      if (item.source.kind !== "command") return item;
+      const detail = truncateDetail(item.detail);
+      return detail === item.detail ? item : { ...item, detail, detailTruncated: true };
+    }
     case "checkpoint":
       return capCheckpointFiles(item);
     case "handoff": {
@@ -163,12 +173,7 @@ export function projectTurnItemForWire(item: OrchestrationV2TurnItem): Orchestra
       const { output, ...projected } = item;
       // A successful search can print "ENOENT" or "exit code 2", so output text
       // decides only when the provider reported no exit code.
-      const failed =
-        item.exitCode === undefined
-          ? item.outputIndicatesFailure === true ||
-            (output !== undefined &&
-              toolOutputIndicatesFailure(output.slice(0, MAX_DETAIL_STRING_BYTES)))
-          : item.exitCode !== 0;
+      const failed = commandIndicatesFailure(item);
       return {
         ...projected,
         ...(failed ? { outputIndicatesFailure: true } : {}),
@@ -190,7 +195,7 @@ export function projectTurnItemForWire(item: OrchestrationV2TurnItem): Orchestra
       };
     case "dynamic_tool": {
       const { output: rawOutput, ...projected } = item;
-      const output = compactDynamicToolOutput(rawOutput);
+      const output = compactDynamicToolOutput(rawOutput, item.toolName);
       return {
         ...projected,
         input: summarizeDynamicValue(item.input),
@@ -225,7 +230,7 @@ function boundDynamicValue(value: unknown): unknown {
 }
 
 /** Preserve ordered image markers in truncated output so clients can load images by index. */
-function boundToolOutput(output: unknown): unknown {
+function boundToolResult(output: unknown): unknown {
   const omitted = omitToolOutputImageData(output);
   const bounded = boundDynamicValue(omitted);
   if (typeof bounded !== "string" || typeof omitted === "string") return bounded;
@@ -238,8 +243,27 @@ function boundToolOutput(output: unknown): unknown {
       ];
 }
 
+function boundToolOutput(output: unknown): unknown {
+  if (typeof output !== "object" || output === null || !("result" in output)) {
+    return boundToolResult(output);
+  }
+  const app =
+    MCP_APP_OUTPUT_KEY in output ? readMcpAppReference(output[MCP_APP_OUTPUT_KEY]) : undefined;
+  if (app === undefined) return boundToolResult(output);
+  // The app receives this result, so its image data stays unless it is too large to send.
+  const fits = boundDynamicValue(output.result) === output.result;
+  return {
+    [MCP_APP_OUTPUT_KEY]: app,
+    result: fits ? output.result : boundToolResult(output.result),
+  };
+}
+
 export function projectTurnItemForDetail(item: OrchestrationV2TurnItem): OrchestrationV2TurnItem {
   switch (item.type) {
+    case "notification":
+      return item.source.kind === "command" && item.detail !== undefined
+        ? { ...item, detail: truncateDetail(item.detail, MAX_ON_DEMAND_BYTES) ?? "" }
+        : item;
     case "command_execution":
       return {
         ...item,
@@ -321,6 +345,35 @@ export function projectDomainEventForWire(
       : event.type === "checkpoint.captured"
         ? { ...event, payload: capCheckpointFiles(event.payload) }
         : event;
+}
+
+// Keyed on the stored event PubSub hands every subscriber, so all of them share one projection
+// and LiveStreamBudget sizes it once. Consumers must not mutate the shared result.
+const projectedStoredEvents = new WeakMap<OrchestrationV2StoredEvent, OrchestrationV2StoredEvent>();
+
+export function projectStoredEventForWire(
+  stored: OrchestrationV2StoredEvent,
+): OrchestrationV2StoredEvent {
+  const cached = projectedStoredEvents.get(stored);
+  if (cached !== undefined) return cached;
+  const event = projectDomainEventForWire(stored.event);
+  if (event === stored.event) return stored;
+  const projected = { ...stored, event };
+  projectedStoredEvents.set(stored, projected);
+  return projected;
+}
+
+type ThreadStreamEvent = Extract<OrchestrationV2ThreadStreamItem, { readonly kind: "event" }>;
+
+const threadStreamEvents = new WeakMap<OrchestrationV2StoredEvent, ThreadStreamEvent>();
+
+/** For an event already projected for the wire; subscribers share the item and its cached size. */
+export function threadStreamEventItem(stored: OrchestrationV2StoredEvent): ThreadStreamEvent {
+  const cached = threadStreamEvents.get(stored);
+  if (cached !== undefined) return cached;
+  const item = { kind: "event" as const, sequence: stored.sequence, event: stored.event };
+  threadStreamEvents.set(stored, item);
+  return item;
 }
 
 const LIVE_DEDUPE_MEMORY = 32;

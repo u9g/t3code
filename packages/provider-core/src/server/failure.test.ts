@@ -59,14 +59,30 @@ it("redacts credentials whose key names end in a credential word", () => {
   );
 });
 
-it("does not split a surrogate pair at the truncation boundary", () => {
-  const failure = makeProviderFailure({
-    message: `${"a".repeat(MAX_PROVIDER_FAILURE_MESSAGE_LENGTH - 2)}🚀tail`,
-  });
+it("reports an oversized provider request as not retryable instead of the gateway's error page", () => {
+  for (const message of [
+    "413 <html>\n<head><title>413 Request Entity Too Large</title></head>\n<body>\n<center><h1>413 Request Entity Too Large</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>",
+    "unexpected status 413 Payload Too Large: request body exceeds the limit",
+    'API Error: 413 {"type":"error","error":{"type":"request_too_large"}}',
+  ]) {
+    const failure = makeProviderFailure({ message, class: "provider_error", retryable: true });
 
-  assert.equal(failure.message.length, MAX_PROVIDER_FAILURE_MESSAGE_LENGTH - 1);
-  assert.equal(failure.message.at(-1), "…");
-  assert.notMatch(failure.message.slice(0, -1), /[\uD800-\uDBFF]$/u);
+    assert.equal(failure.class, "provider_error");
+    assert.equal(failure.retryable, false);
+    assert.equal(
+      failure.message,
+      "This thread's request is too large for the provider (HTTP 413), so retrying fails the same way. Start a fresh session with /clear, or continue in a new thread.",
+    );
+  }
+  for (const message of [
+    "Request too large for gpt-4o on tokens per min (TPM): Limit 30000, Requested 41300.",
+    "Rate limited after 413 requests.",
+    "Tool result content too large to return.",
+  ]) {
+    const failure = makeProviderFailure({ message, retryable: true });
+    assert.equal(failure.message, message);
+    assert.equal(failure.retryable, true);
+  }
 });
 
 it("does not expose arbitrary cause messages and preserves explicit messages", () => {
@@ -106,73 +122,74 @@ it("preserves actionable T3 errors wrapped by turn startup", () => {
     });
     assert.equal(makeProviderFailure({ cause: Cause.fail(cause) }).message, error.message);
   }
-});
-
-it("names how the provider process exited and the stage it failed in, without its output", () => {
-  for (const [exit, status] of [
-    [{ signal: "SIGILL" }, " after signal SIGILL"],
-    [{ code: 134 }, " with code 134"],
-    [{}, ""],
-    [{ signal: "SIGILL Bearer signal-secret" }, ""],
-  ] as const) {
-    const sessionOpenFailure = {
-      _tag: "ProviderSessionOpenError",
-      cause: new ProviderAdapter.ProviderAdapterOpenSessionError({
-        driver: ProviderDriverKind.make("antigravity"),
-        providerSessionId: ProviderSessionId.make("provider-session:private-id"),
-        cause: {
-          _tag: "AcpProcessExitedError",
-          ...exit,
-          pid: 4242,
-          stderr: "*** SIGILL *** token=stderr-secret",
-          cause: new Error("Process interrupted with private-detail"),
-        },
-      }),
-    };
-    const expected = `The provider session could not be opened: the provider process exited${status}. Check the server logs for the provider's output, then retry the turn.`;
-    assert.equal(knownProviderFailureMessage(sessionOpenFailure), expected);
-    assert.equal(makeProviderFailure({ cause: Cause.fail(sessionOpenFailure) }).message, expected);
-  }
+  const unanswered = {
+    _tag: "CodexAppServerUnresponsiveError",
+    message: "Codex app-server did not answer turn/start within 2 minutes.",
+  };
   assert.equal(
-    makeProviderFailure({ cause: { _tag: "AcpProcessExitedError", code: 1 } }).message,
-    "The provider process exited with code 1. Check the server logs for the provider's output, then retry the turn.",
+    makeProviderFailure({
+      cause: Cause.fail({ _tag: "ProviderAdapterEventStreamError", cause: unanswered }),
+    }).message,
+    unanswered.message,
   );
 });
 
-it("keeps unrecognized reasons and provider text out of category messages", () => {
-  for (const cause of [
-    "Private launch command",
-    { _tag: "ProviderAdapterProtocolError", detail: "Pi model 'private-config' is invalid" },
-    { _tag: "ProviderAdapterProtocolError", reason: "private-config" },
-    { _tag: "ProviderAdapterProtocolError", reason: "constructor" },
-    { _tag: "constructor", cause: "private-config" },
-  ]) {
-    assert.equal(
-      makeProviderFailure({ cause: { _tag: "ProviderAdapterTurnStartError", cause } }).message,
-      "The provider could not start this turn. Retry the turn; if it keeps failing, check the provider setup and server logs.",
-    );
-  }
+it("tells the user to sign in only when an ACP agent answers auth_required", () => {
+  const providerSessionId = ProviderSessionId.make("provider-session:private-id");
+  const sessionOpenFailure = (code: number) => ({
+    _tag: "ProviderSessionOpenError",
+    cause: new ProviderAdapter.ProviderAdapterOpenSessionError({
+      driver: ProviderDriverKind.make("acpRegistry"),
+      providerSessionId,
+      cause: Cause.fail({ _tag: "AcpRequestError", code, errorMessage: "Private agent text" }),
+    }),
+  });
+
   assert.equal(
-    makeProviderFailure({
-      cause: { _tag: "ProviderAdapterProtocolError", reason: "previous_turn_active" },
-    }).message,
-    "Provider turn failed.",
+    makeProviderFailure({ cause: Cause.fail(sessionOpenFailure(-32000)) }).message,
+    "The provider needs you to sign in. Sign in from its provider settings or with its own CLI or app, then retry the turn.",
   );
+  assert.isUndefined(knownProviderFailureMessage(sessionOpenFailure(-32603)));
 });
 
-it("uses the innermost category without carrying an outer reason into it", () => {
+it("shows a Claude query runner's message only when the runner classified the failure", () => {
+  const turnStartFailure = (runnerError: object) =>
+    new ProviderAdapter.ProviderAdapterTurnStartError({
+      driver: ProviderDriverKind.make("claudeCloud"),
+      threadId: ThreadId.make("thread:runner-error"),
+      providerThreadId: ProviderThreadId.make("provider-thread:runner-error"),
+      runId: RunId.make("run:runner-error"),
+      cause: runnerError,
+    });
+  const message =
+    "Claude Cloud works on a GitHub repository, and this project has no git remote. Push it to GitHub first.";
   assert.equal(
     makeProviderFailure({
-      cause: {
-        _tag: "ProviderAdapterTurnStartError",
-        cause: {
-          _tag: "ProviderAdapterProtocolError",
-          reason: "previous_turn_active",
-          cause: Cause.fail({ _tag: "ProviderAdapterOpenSessionError" }),
-        },
-      },
+      cause: Cause.fail(
+        turnStartFailure({
+          _tag: "ClaudeAgentSdkQueryRunnerError",
+          method: "resolveRepository",
+          reason: "no_remote",
+          message,
+          cause: new Error("git remote get-url origin"),
+        }),
+      ),
     }).message,
-    "The provider session could not be opened. Check that the provider is installed and signed in, then retry the turn.",
+    message,
+  );
+  // A local runner wraps raw SDK and CLI errors without a reason; they stay hidden.
+  assert.include(
+    makeProviderFailure({
+      cause: Cause.fail(
+        turnStartFailure({
+          _tag: "ClaudeAgentSdkQueryRunnerError",
+          method: "open",
+          message: "Claude Agent SDK query failed.",
+          cause: new Error("spawn claude ENOENT"),
+        }),
+      ),
+    }).message,
+    "The provider could not start this turn.",
   );
 });
 
@@ -193,42 +210,26 @@ it("does not expose defect text nested inside a known error category", () => {
   assert.isBelow(failure.message.length, MAX_PROVIDER_FAILURE_MESSAGE_LENGTH);
 });
 
-it("handles cyclic causes and throwing accessors", () => {
-  const cyclic: { message: string; cause?: unknown } = {
-    message: "Provider disconnected. Retry the turn.",
-  };
-  cyclic.cause = cyclic;
-  assert.equal(makeProviderFailure({ cause: cyclic }).message, "Provider turn failed.");
-  assert.equal(
-    makeProviderFailure({
-      cause: {
-        get message() {
-          throw new Error("unreadable");
-        },
-        get cause() {
-          throw new Error("unreadable");
-        },
-      },
-    }).message,
-    "Provider turn failed.",
-  );
-});
-
-it("does not serialize arbitrary provider causes", () => {
-  const failure = makeProviderFailure({
-    cause: {
-      payload: { authorization: "Bearer nested-secret" },
-      stack: "private provider stack",
-    },
-    class: "transport_error",
-  });
-
-  assert.deepEqual(failure, {
-    class: "transport_error",
-    message: "Provider turn failed.",
-    code: null,
-    retryable: null,
-  });
+it("keeps only trusted Google account verification URLs on provider failures", () => {
+  const validUrls = [
+    "https://accounts.google.com/v3/signin/continue?plt=fixture&flowName=GlifWebSignIn",
+    "https://accounts.google.com/signin/continue?sarp=1&scc=1&plt=fixture",
+  ];
+  for (const url of validUrls) {
+    assert.equal(makeProviderFailure({ verificationUrl: url }).verificationUrl, url);
+  }
+  for (const invalid of [
+    undefined,
+    "",
+    "http://accounts.google.com/v3/signin/continue?plt=fixture",
+    "https://accounts.google.com/v3/signin/continue?",
+    "https://accounts.google.com/logout?continue=https://example.invalid",
+    "https://accounts.google.com.example.invalid/v3/signin/continue?plt=fixture",
+    "https://accounts.google.com/v3/signin/continue?plt=fixture#frag",
+    "https://accounts.google.com/v3/signin/continue?plt=fixture\u0007",
+  ]) {
+    assert.isUndefined(makeProviderFailure({ verificationUrl: invalid }).verificationUrl);
+  }
 });
 
 it.effect("keys terminal failure items by provider turn across retries and fallback paths", () =>

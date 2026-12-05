@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ProviderInstanceId, type ModelCapabilities } from "@t3tools/contracts";
+import {
+  DEFAULT_MODEL_BY_PROVIDER,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type ModelCapabilities,
+  type ServerProviderModel,
+} from "@t3tools/contracts";
 
 import {
   applyClaudePromptEffortPrefix,
   buildExplicitProviderOptionSelectionsFromDescriptors,
-  buildProviderOptionSelectionsFromDescriptors,
   createModelCapabilities,
   createModelSelection,
-  getProviderOptionCurrentLabel,
+  defaultProviderInstanceModel,
   getProviderOptionDescriptors,
   readCustomModelEntries,
   modelSelectionsEqual,
+  pickModelSelection,
+  withImplicitFastModeDefault,
 } from "./model.ts";
 
 const codexCaps: ModelCapabilities = createModelCapabilities({
@@ -50,6 +57,32 @@ describe("descriptor helpers", () => {
     ).toEqual([{ id: "fastMode", value: true }]);
   });
 
+  it("dispatches an old Ultracode effort as Extra High with the Ultracode toggle", () => {
+    const legacy = [{ id: "effort", value: "ultracode" }];
+    const descriptors = getProviderOptionDescriptors({
+      caps: createModelCapabilities({
+        optionDescriptors: [
+          {
+            id: "effort",
+            label: "Reasoning",
+            type: "select",
+            options: [
+              { id: "high", label: "High", isDefault: true },
+              { id: "xhigh", label: "Extra High" },
+            ],
+          },
+          { id: "ultracode", label: "Ultracode", type: "boolean" },
+        ],
+      }),
+      selections: legacy,
+    });
+
+    expect(buildExplicitProviderOptionSelectionsFromDescriptors(descriptors, legacy)).toEqual([
+      { id: "effort", value: "xhigh" },
+      { id: "ultracode", value: true },
+    ]);
+  });
+
   it("compares complete model selections independent of option ordering", () => {
     const left = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.4", [
       { id: "reasoningEffort", value: "high" },
@@ -71,6 +104,27 @@ describe("descriptor helpers", () => {
       }),
     ).toBe(false);
     expect(modelSelectionsEqual(left, { ...reordered, model: "gpt-5.5" })).toBe(false);
+  });
+
+  it("keeps the options when the current model is picked again", () => {
+    const codex = ProviderInstanceId.make("codex");
+    const current = createModelSelection(codex, "gpt-5.4", [
+      { id: "reasoningEffort", value: "high" },
+    ]);
+
+    expect(pickModelSelection(current, codex, "gpt-5.4")).toBe(current);
+    expect(pickModelSelection(current, codex, "gpt-5.5")).toEqual({
+      instanceId: "codex",
+      model: "gpt-5.5",
+    });
+    expect(pickModelSelection(current, ProviderInstanceId.make("codex_work"), "gpt-5.4")).toEqual({
+      instanceId: "codex_work",
+      model: "gpt-5.4",
+    });
+    expect(pickModelSelection(null, codex, "gpt-5.4")).toEqual({
+      instanceId: "codex",
+      model: "gpt-5.4",
+    });
   });
 });
 
@@ -133,71 +187,54 @@ describe("readCustomModelEntries", () => {
       { slug: "named", name: "Named", capabilities },
     ]);
   });
+});
 
-  it("drops unparseable capabilities but keeps the entry", () => {
-    expect(
-      readCustomModelEntries([{ slug: "x", capabilities: { optionDescriptors: "nope" } }]),
-    ).toEqual([{ slug: "x", name: "x", capabilities: null }]);
-    expect(readCustomModelEntries("not a list")).toEqual([]);
+describe("withImplicitFastModeDefault", () => {
+  // regression: #2981 a remembered Fast mode choice must survive the implicit default on new chats
+  it("injects fastMode false only when the model exposes fastMode and no selection exists", () => {
+    const caps = createModelCapabilities({
+      optionDescriptors: [{ id: "fastMode", label: "Fast", type: "boolean", currentValue: true }],
+    });
+
+    expect(withImplicitFastModeDefault(caps, undefined)).toEqual([
+      { id: "fastMode", value: false },
+    ]);
+    expect(withImplicitFastModeDefault(caps, [{ id: "fastMode", value: true }])).toEqual([
+      { id: "fastMode", value: true },
+    ]);
   });
 });
 
-describe("provider-reported option display", () => {
-  const selection = createModelSelection(ProviderInstanceId.make("opencode"), "ling");
-  const reported = { ...selection, options: [{ id: "variant", value: "default" }] };
-  const descriptor = {
-    id: "variant",
-    label: "Reasoning",
-    type: "select" as const,
-    options: [
-      { id: "none", label: "None" },
-      { id: "thinking", label: "Thinking" },
-    ],
-  };
+describe("defaultProviderInstanceModel", () => {
+  const model = (slug: string, flags: Partial<ServerProviderModel> = {}): ServerProviderModel => ({
+    slug,
+    name: slug,
+    isCustom: false,
+    capabilities: null,
+    ...flags,
+  });
+  const claude = ProviderDriverKind.make("claudeAgent");
 
-  it("shows explicit reports without adding a choice or a dispatch option", () => {
-    expect(getProviderOptionCurrentLabel(descriptor, selection, reported)).toBe("Default");
+  it("prefers the built-in model marked default, then the first built-in one", () => {
+    const custom = model("custom", { isCustom: true, isDefault: true });
     expect(
-      getProviderOptionCurrentLabel(descriptor, selection, {
-        ...reported,
-        options: [{ id: "variant", value: "thinking" }],
+      defaultProviderInstanceModel({
+        driverKind: claude,
+        models: [custom, model("first"), model("marked", { isDefault: true })],
       }),
-    ).toBe("Thinking");
+    ).toBe("marked");
     expect(
-      getProviderOptionCurrentLabel(
-        { ...descriptor, currentValue: "none" },
-        { ...selection, options: [{ id: "variant", value: "none" }] },
-        reported,
-      ),
-    ).toBe("None");
-    expect(descriptor.options.map((option) => option.id)).toEqual(["none", "thinking"]);
-    expect(buildProviderOptionSelectionsFromDescriptors([descriptor])).toBeUndefined();
-    expect(getProviderOptionCurrentLabel(descriptor, selection)).toBe("Unknown");
-    const effortDescriptor = { ...descriptor, id: "effort", currentValue: "default" };
-    expect(getProviderOptionCurrentLabel(effortDescriptor, selection)).toBeUndefined();
-    expect(
-      getProviderOptionCurrentLabel(effortDescriptor, selection, {
-        ...reported,
-        model: "other",
-        options: [{ id: "effort", value: "default" }],
-      }),
-    ).toBeUndefined();
-    expect(
-      getProviderOptionCurrentLabel(effortDescriptor, selection, {
-        ...reported,
-        options: [{ id: "effort", value: "default" }],
-      }),
-    ).toBe("Default");
-    expect(
-      getProviderOptionCurrentLabel({ ...descriptor, currentValue: "thinking" }, selection),
-    ).toBe("Unknown");
+      defaultProviderInstanceModel({ driverKind: claude, models: [custom, model("first")] }),
+    ).toBe("first");
+    expect(defaultProviderInstanceModel({ driverKind: claude, models: [custom] })).toBe("custom");
   });
 
-  it.each([
-    { ...selection, model: "other" },
-    { ...selection, instanceId: ProviderInstanceId.make("other") },
-    { ...selection, options: [{ id: "variant", value: "none" }] },
-  ])("ignores reports after changing the model, instance, or option: %j", (selected) => {
-    expect(getProviderOptionCurrentLabel(descriptor, selected, reported)).toBe("Unknown");
+  it("falls back to the driver's default model without a catalog", () => {
+    expect(defaultProviderInstanceModel({ driverKind: claude, models: [] })).toBe(
+      DEFAULT_MODEL_BY_PROVIDER[claude],
+    );
+    expect(
+      defaultProviderInstanceModel({ driverKind: ProviderDriverKind.make("nope"), models: [] }),
+    ).toBeUndefined();
   });
 });

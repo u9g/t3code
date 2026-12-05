@@ -22,7 +22,7 @@ const decodeCapabilities = Schema.decodeUnknownSync(
 );
 export type KdeCapturePaths = { readonly bundle: string; readonly dataHome: string };
 
-export function kdeCapturePaths(paths: KdeCapturePaths) {
+function kdeCapturePaths(paths: KdeCapturePaths) {
   return {
     executable: NodePath.join(paths.dataHome, "t3code", "kde-capture", KDE_CAPTURE_EXECUTABLE),
     desktop: NodePath.join(paths.dataHome, "applications", DESKTOP_FILE),
@@ -215,7 +215,7 @@ export async function captureKdeWindow(
   options?: { readonly flash: boolean; readonly animate: boolean },
 ): Promise<LinuxWindowSnapshot> {
   const state = await new KdeCaptureSetup(paths).state();
-  if (state.status !== "ready") throw new CaptureSetupRequiredError(state.message);
+  if (state.status !== "ready") throw new CaptureSetupRequiredError({ state: state.message });
   const { executable } = kdeCapturePaths(paths);
   const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-kde-capture-"));
   let retained = false;

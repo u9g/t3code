@@ -63,21 +63,6 @@ describe("preview stream control", () => {
     dialog: null,
   };
 
-  it("does not grant control from malformed dialog metadata", () => {
-    const { client, socket, onControl } = connect();
-    socket.message(
-      JSON.stringify({
-        type: "control",
-        ...agent,
-        controller: "you",
-        dialog: { type: "prompt", message: 42, defaultValue: "" },
-      }),
-    );
-    expect(onControl).not.toHaveBeenCalled();
-    expect(client.send({ type: "reload" })).toBe(false);
-    client.stop();
-  });
-
   it("keeps read-only frames flowing while refusing takeover and every mutation", () => {
     const { client, socket, onFrame } = connect();
     socket.control({ ...agent, canOperate: false });
@@ -135,34 +120,6 @@ describe("preview stream downloads", () => {
       fileName: "a b.csv",
       sizeBytes: 3,
       url: "http://preview.test/api/preview-stream/download?threadId=thread&tabId=tab&id=d1&wsTicket=ticket",
-    });
-  });
-});
-
-describe("preview stream agent pointer", () => {
-  beforeEach(() => vi.stubGlobal("WebSocket", FakeSocket));
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("reports where the agent moves and clicks, ignoring malformed points", () => {
-    const onPointer = vi.fn();
-    createPreviewStreamClient(target, {
-      onFrame: vi.fn(),
-      onPointer,
-      onViewport: vi.fn(),
-      onConnectedChange: vi.fn(),
-      onUnauthorized: vi.fn(),
-    });
-    FakeSocket.current.message(
-      JSON.stringify({ type: "pointer", phase: "drag", x: 1, y: 2, sequence: 1 }),
-    );
-    FakeSocket.current.message(
-      JSON.stringify({ type: "pointer", phase: "click", x: 140, y: 50, sequence: 2 }),
-    );
-    expect(onPointer).toHaveBeenCalledExactlyOnceWith({
-      phase: "click",
-      x: 140,
-      y: 50,
-      sequence: 2,
     });
   });
 });

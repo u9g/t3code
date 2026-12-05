@@ -4,6 +4,7 @@ import {
   isThreadWorking as isSidebarThreadWorking,
   sortInboxThreadsByReturn,
 } from "@t3tools/client-runtime/state/thread-inbox";
+import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import { AsyncResult } from "effect/reactivity";
@@ -270,6 +271,47 @@ function makeThread(overrides: ThreadFixtureOverrides = {}): Thread {
     ...overrides,
   });
 }
+
+describe("sidebar thread partition", () => {
+  it.each([true, false])(
+    "keeps automation threads in their own shelf with Working enabled=%s",
+    (workingShelfEnabled) => {
+      const now = "2026-03-09T10:30:00.000Z";
+      const automatedIdle = makeThread({ id: ThreadId.make("automated-idle") });
+      const automatedWorking = makeThread({
+        id: ThreadId.make("automated-working"),
+        createdAt: "2026-03-09T10:15:00.000Z",
+      });
+      const pinned = makeThread({ id: ThreadId.make("automated-pinned"), pinnedAt: now });
+      const settled = makeThread({
+        id: ThreadId.make("automated-settled"),
+        settledOverride: "settled",
+      });
+      const snoozed = makeThread({
+        id: ThreadId.make("automated-snoozed"),
+        snoozedAt: now,
+        snoozedUntil: "2026-03-09T11:00:00.000Z",
+      });
+      const working = makeThread({ id: ThreadId.make("user-working") });
+      const result = partitionThreadList({
+        threads: [automatedIdle, automatedWorking, pinned, settled, snoozed, working],
+        now,
+        workingShelfEnabled,
+        isAutomated: (thread) => thread.id.startsWith("automated-"),
+        isWorking: (thread) => thread === working || thread === automatedWorking,
+      });
+
+      expect(result.automationThreads).toEqual([automatedWorking, automatedIdle]);
+      expect(result.pinnedThreads).toEqual([pinned]);
+      expect(result.settledThreads).toEqual([settled]);
+      expect(result.snoozedThreads).toEqual([snoozed]);
+      expect(result.workingThreads).toEqual(workingShelfEnabled ? [working] : []);
+      expect(result.activeThreads).toEqual(workingShelfEnabled ? [] : [working]);
+      expect(result.searchableThreads).toHaveLength(6);
+      expect(result.searchableThreads).toContain(automatedIdle);
+    },
+  );
+});
 
 describe("getFallbackThreadIdAfterDelete", () => {
   it("skips other threads being deleted in the same action", () => {

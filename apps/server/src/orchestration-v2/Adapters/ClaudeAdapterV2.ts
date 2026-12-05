@@ -8900,7 +8900,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             | "updatedAt"
           >;
           // A remote session’s paths name files in its container, which no client can load.
-          const viewedImagePath = transport === "local" ? viewedImagePreviewPath(readPath) : undefined;
+          const viewedImagePath =
+            transport === "local" ? viewedImagePreviewPath(readPath) : undefined;
           const itemType = input.classification.itemType;
           const webSearchPatterns = webSearchPatternsFromClaudeTool({
             toolInput: input.toolInput,

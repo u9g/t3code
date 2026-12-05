@@ -14,5 +14,4 @@ describe("rankProvidersByMetric", () => {
       "claude",
     ]);
   });
-
 });

@@ -11,7 +11,7 @@ import {
   withPullRequestUrlHost,
   selectActiveRightPanel,
   selectActiveRightPanelSurface,
-  selectThreadPanelVisibility,
+  selectThreadPanelOpen,
   selectThreadRightPanelState,
   useRightPanelStore,
 } from "./rightPanelStore";
@@ -432,12 +432,9 @@ describe("rightPanelStore", () => {
     useRightPanelStore.getState().setThreadPanelOpen(refA, "popover", true);
     useRightPanelStore.getState().open(refA, "diff");
 
-    expect(
-      selectThreadPanelVisibility(
-        useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
-        refA,
-      ),
-    ).toEqual({ inlineOpen: false, popoverOpen: false });
+    const { threadPanelVisibilityByThreadKey } = useRightPanelStore.getState();
+    expect(selectThreadPanelOpen(threadPanelVisibilityByThreadKey, refA, "inline")).toBe(false);
+    expect(selectThreadPanelOpen(threadPanelVisibilityByThreadKey, refA, "popover")).toBe(false);
   });
 
   it("walks a folder browser up and back down in one tab", () => {

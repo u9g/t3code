@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { preAggregateFileRecords, resolveModelAliases, UsageAggregator } from "./usageAggregation.ts";
+import {
+  preAggregateFileRecords,
+  resolveModelAliases,
+  UsageAggregator,
+} from "./usageAggregation.ts";
 import type { RateTable } from "./usagePricing.ts";
 import type { UsageRecord } from "@t3tools/provider-core/server/usage";
 

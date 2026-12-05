@@ -956,7 +956,7 @@ describe("thread MCP servers", () => {
                 captureBaseline: () => Effect.void,
               }),
               layerTurnItemPositionsTest,
-              Layer.mock(EventSink.EventSinkV2)({
+              mockEventSink({
                 writeIfRunCurrent: (write) =>
                   Ref.update(input.writes, (current) => [...current, ...write.events]).pipe(
                     Effect.as({ committed: true, storedEvents: [] }),

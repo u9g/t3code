@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { resolveModelAliases, UsageAggregator } from "./usageAggregation.ts";
+import { preAggregateFileRecords, resolveModelAliases, UsageAggregator } from "./usageAggregation.ts";
 import type { RateTable } from "./usagePricing.ts";
 import type { UsageRecord } from "@t3tools/provider-core/server/usage";
 
@@ -198,13 +198,29 @@ describe("UsageAggregator", () => {
     expect(aggregate([record()]).buckets[0]).not.toHaveProperty("speed");
   });
 
-  it("tags timed output from fast responses with its tier", () => {
-    const [bucket] = aggregate([
-      record({ generationMs: 1000 }),
-      record({ generationMs: 500, speed: "fast" }),
-    ]).buckets;
-    expect(bucket?.speed?.map(({ tier, generationMs }) => ({ tier, generationMs }))).toEqual([
-      { tier: undefined, generationMs: 1000 },
+  it("keeps prompt counts and speed tiers when merging daily rollups", () => {
+    const files = [
+      [record({ prompts: 2, generationMs: 1000 }), record({ generationMs: 500, speed: "fast" })],
+      [record({ prompts: 1, generationMs: 300 })],
+    ];
+    const options = {
+      timeZone: "UTC",
+      sinceDay: "2026-08-01",
+      untilDay: "2026-08-31",
+      rates,
+    };
+    const aggregator = new UsageAggregator(options);
+    for (const file of files) {
+      for (const bucket of preAggregateFileRecords(file, options).buckets) {
+        aggregator.addPreAggregated(bucket);
+      }
+    }
+
+    const direct = aggregate(files.flat()).buckets;
+    expect(aggregator.finish().buckets).toEqual(direct);
+    expect(direct[0]?.prompts).toBe(3);
+    expect(direct[0]?.speed?.map(({ tier, generationMs }) => ({ tier, generationMs }))).toEqual([
+      { tier: undefined, generationMs: 1300 },
       { tier: "fast", generationMs: 500 },
     ]);
   });

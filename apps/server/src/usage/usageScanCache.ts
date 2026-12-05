@@ -466,7 +466,9 @@ export function decodeScanCache(
         (prompts !== undefined &&
           (typeof prompts !== "number" || !Number.isSafeInteger(prompts) || prompts <= 0)) ||
         (generationMs !== undefined &&
-          (typeof generationMs !== "number" || !Number.isFinite(generationMs) || generationMs <= 0)) ||
+          (typeof generationMs !== "number" ||
+            !Number.isFinite(generationMs) ||
+            generationMs <= 0)) ||
         typeof uncached !== "number" ||
         !Number.isFinite(uncached) ||
         typeof cached !== "number" ||

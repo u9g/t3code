@@ -477,9 +477,7 @@ it.each([
   await vi.waitFor(() => expect(reads).toBeGreaterThan(readsBeforeCommit));
 });
 
-it.each([
-  { path: "entry.txtar", firstLine: "-- input.json --" },
-])(
+it.each([{ path: "entry.txtar", firstLine: "-- input.json --" }])(
   "shows a type change's aggregate counts only in the panel summary for $path",
   async ({ path, firstLine }) => {
     using context = setup("origin/orphan");

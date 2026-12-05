@@ -170,7 +170,7 @@ const cookieHost = (url: string): string => {
   }
 };
 
-const writeCookies = Effect.fn("BrowserImport.writeCookies")(function* (
+export const writeCookies = Effect.fn("BrowserImport.writeCookies")(function* (
   session: { readonly cookies: Pick<Session["cookies"], "set" | "flushStore"> },
   read: CookieReadResult,
 ) {

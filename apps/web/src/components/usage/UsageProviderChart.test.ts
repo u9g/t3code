@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildChart, buildPeriodColumns } from "./UsageProviderChart";
+import { buildChart } from "./UsageProviderChart";
 
 describe("buildPeriodColumns", () => {
   const days = ["2026-08-01", "2026-08-02", "2026-08-03"];
@@ -54,7 +54,9 @@ describe("buildPeriodColumns", () => {
   ]);
 
   it("moves scheduled and delegated turns from their provider into their own series", () => {
-    const [first] = buildPeriodColumns(days, byDay, "turns");
+    const {
+      columns: [first],
+    } = buildChart(days, byDay, "turns", ["claude"], new Set());
 
     expect(first?.bands.find((band) => band.provider === "claude")?.value).toBe(2);
     expect(first?.scheduled).toBe(4);

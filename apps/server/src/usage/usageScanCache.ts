@@ -247,8 +247,8 @@ export function decodeScanCache(
       const unresolvedServiceTierTurnId = row[12];
       const cacheCreation1h = row[13] ?? 0;
       const prompts = grokV18 ? undefined : (row[14] ?? undefined);
-      const generationMs = version >= 20 ? (row[15] ?? undefined) : undefined;
-      const modelCalls = (grokV18 ? row[14] : row[version >= 20 ? 16 : 15]) ?? 1;
+      const generationMs = row[15] ?? undefined;
+      const modelCalls = (grokV18 ? row[14] : row[16]) ?? 1;
 
       const speed = typeof speedIndex === "number" ? SPEEDS[speedIndex] : undefined;
       const model = typeof modelIndex === "number" ? models[modelIndex] : undefined;
@@ -267,7 +267,9 @@ export function decodeScanCache(
         (prompts !== undefined &&
           (typeof prompts !== "number" || !Number.isSafeInteger(prompts) || prompts <= 0)) ||
         (generationMs !== undefined &&
-          (typeof generationMs !== "number" || !Number.isFinite(generationMs) || generationMs <= 0)) ||
+          (typeof generationMs !== "number" ||
+            !Number.isFinite(generationMs) ||
+            generationMs <= 0)) ||
         typeof uncached !== "number" ||
         !Number.isFinite(uncached) ||
         typeof cached !== "number" ||

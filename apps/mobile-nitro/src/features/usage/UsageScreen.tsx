@@ -148,6 +148,9 @@ export function UsageScreen() {
         day: hour.hourStart,
         costUsd: hour.costUsd,
         totalTokens: hour.totalTokens,
+        prompts: hour.prompts,
+        scheduledPrompts: hour.scheduledPrompts,
+        delegatedPrompts: hour.delegatedPrompts,
         byProvider: hour.byProvider,
       }))
     : merged.daily;

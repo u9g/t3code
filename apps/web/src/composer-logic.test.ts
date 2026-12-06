@@ -217,15 +217,8 @@ describe("composerSubmissionIntentForKey", () => {
       ["MacIntel", { composerEmpty: false }, "enter", "hello", { ctrlKey: true }, "foreground"],
       ["MacIntel", { composerEmpty: false }, "mod-enter", "hello", { ctrlKey: true }, "foreground"],
       ["Linux", { composerEmpty: true }, "mod-enter", "", { ctrlKey: true }, "foreground"],
-      [
-        "MacIntel",
-        { composerEmpty: true },
-        "enter",
-        "hello",
-        { metaKey: true, shiftKey: true },
-        null,
-      ],
-      ["Linux", { composerEmpty: true }, "enter", "hello", { ctrlKey: true, shiftKey: true }, null],
+      ["MacIntel", { composerEmpty: true }, "enter", "", { metaKey: true, shiftKey: true }, null],
+      ["Linux", { composerEmpty: true }, "enter", "", { ctrlKey: true, shiftKey: true }, null],
     ] as const;
     for (const [platform, context, sendShortcut, prompt, mods, expected] of cases) {
       expect(

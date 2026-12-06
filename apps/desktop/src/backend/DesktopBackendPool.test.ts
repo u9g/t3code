@@ -16,7 +16,6 @@ import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
 import { vi } from "vite-plus/test";
-import * as NetService from "@t3tools/shared/Net";
 
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -213,7 +212,6 @@ function layerPool(
         DesktopAppSettings.layerTest(),
         DesktopState.layer,
         DesktopWslEnvironment.layerTest(),
-        NetService.layer,
         Layer.succeed(DesktopServerExposure.DesktopServerExposure, {
           getState: Effect.die("unexpected getState"),
           backendConfig: Effect.die("unexpected backendConfig"),

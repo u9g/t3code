@@ -524,6 +524,7 @@ describe("DesktopBackendManager", () => {
             request,
             Response.json({
               environmentId: "wsl-backend",
+              desktopLaunchId: "launch-1",
               label: "WSL backend",
               platform: { os: "linux", arch: "x64" },
               serverVersion: "0.1.9",
@@ -646,7 +647,12 @@ describe("DesktopBackendManager", () => {
               Effect.sync(() => {
                 readyCount += 1;
               }),
-          }).pipe(Effect.provide(Layer.merge(layerSpawner, layerHttp)), Effect.forkChild);
+          }).pipe(
+            Effect.provide(
+              Layer.mergeAll(layerSpawner, layerHttp, Layer.mock(NetService.NetService, {})),
+            ),
+            Effect.forkChild,
+          );
 
           yield* Deferred.await(firstRequest);
           yield* TestClock.adjust(Duration.seconds(2));
@@ -692,7 +698,9 @@ describe("DesktopBackendManager", () => {
           desktopTelemetryStream: Stream.empty,
           onExitObserved: () => Deferred.succeed(exitObserved, void 0).pipe(Effect.asVoid),
         }).pipe(
-          Effect.provide(Layer.merge(layerSpawner, layerHttp)),
+          Effect.provide(
+            Layer.mergeAll(layerSpawner, layerHttp, Layer.mock(NetService.NetService, {})),
+          ),
           Effect.scoped,
           Effect.forkChild,
         );
@@ -737,7 +745,9 @@ describe("DesktopBackendManager", () => {
             ...baseConfig,
             desktopTelemetryStream: Stream.empty,
           }).pipe(
-            Effect.provide(Layer.merge(layerSpawner, layerHttp)),
+            Effect.provide(
+              Layer.mergeAll(layerSpawner, layerHttp, Layer.mock(NetService.NetService, {})),
+            ),
             Effect.scoped,
             Effect.forkChild,
           );

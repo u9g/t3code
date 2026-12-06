@@ -515,16 +515,19 @@ const waitForBackendProof = Effect.fnUntraced(function* (
   options: HttpReadinessOptions,
   beforeProbe?: Effect.Effect<void>,
 ): Effect.fn.Return<void, BackendReadinessTimeoutError, HttpClient.HttpClient> {
-  const probe = yield* options.readinessProbe ?? Effect.succeed({
-    path: BACKEND_READINESS_PATH,
-    accept: (body: string) =>
-      Effect.succeed(
-        Option.exists(
-          decodeBackendLaunchIdentity(body),
-          (identity) => identity.desktopLaunchId === options.desktopLaunchId,
+  const probe = yield* (
+    options.readinessProbe ??
+    Effect.succeed({
+      path: BACKEND_READINESS_PATH,
+      accept: (body: string) =>
+        Effect.succeed(
+          Option.exists(
+            decodeBackendLaunchIdentity(body),
+            (identity) => identity.desktopLaunchId === options.desktopLaunchId,
+          ),
         ),
-      ),
-  });
+    })
+  );
   const readinessUrl = new URL(probe.path, options.httpBaseUrl);
   return yield* waitForHttpReadyShared({
     baseUrl: options.httpBaseUrl.href,
@@ -826,7 +829,7 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
       : Effect.gen(function* () {
           const loopbackReady = waitForBackendProof({
             ...readinessContext,
-            desktopLaunchId: ownershipProbe.desktopLaunchId,
+            desktopLaunchId: options.bootstrap.desktopLaunchId,
             ...(options.readinessProbe === undefined
               ? {}
               : { readinessProbe: options.readinessProbe }),

@@ -14420,14 +14420,21 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
 
         // The cloud dropped this turn's prompt before running it, so no result
         // will end the turn.
-        const finalizeCancelledRemotePrompt = (turn: ActiveClaudeTurnContext) =>
+        const finalizeCancelledRemotePrompt = (
+          turn: ActiveClaudeTurnContext,
+          source: ClaudeAgentSdkQuerySession,
+        ) =>
           sdkMessageLock.withPermits(1)(
             Effect.gen(function* () {
               if ((yield* Ref.get(activeTurn)) !== turn) return;
               // Held output belongs to the turn the interrupt aborted, whose
               // result now arrives with no T3 turn to take it.
               for (const frame of turn.heldRootFrames.splice(0)) {
-                yield* bufferWakeMessage({ nativeThreadId: turn.nativeThreadId, message: frame });
+                yield* bufferWakeMessage({
+                  nativeThreadId: turn.nativeThreadId,
+                  source,
+                  message: frame,
+                });
               }
               yield* finalizeActiveTurn({
                 context: turn,
@@ -14448,7 +14455,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             return query.interrupt.pipe(
               Effect.flatMap((receipt) =>
                 receipt && turn.promptUuid !== null && receipt.cancelled.includes(turn.promptUuid)
-                  ? finalizeCancelledRemotePrompt(turn)
+                  ? finalizeCancelledRemotePrompt(turn, query)
                   : Effect.void,
               ),
               Effect.catch((cause) =>
@@ -16497,12 +16504,13 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   yield* finalizeActiveTurn({ context, status: "completed", completedAt });
                   if (leavesLaterWake) yield* offerBufferedWake(nativeThreadId);
                 } else if (
+                  queryCloseEndsBackgroundWork &&
                   context.nativeWakeStarted &&
                   !turnInput.resume &&
                   wakeSource !== undefined &&
                   wakeSource !== querySession.query
                 ) {
-                  // The query that wrote this partial reply is gone and never sends its result.
+                  // The local query that wrote this partial reply is gone and never sends its result.
                   // Settle replayed subagents here so finalize sends no stopTask to this query.
                   for (const [taskId, subagent] of yield* Ref.get(sessionSubagentsByTaskId)) {
                     if (
@@ -16695,7 +16703,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               );
               if (receipt && turn.promptUuid !== null) {
                 if (receipt.cancelled.includes(turn.promptUuid)) {
-                  yield* finalizeCancelledRemotePrompt(turn);
+                  yield* finalizeCancelledRemotePrompt(turn, live.query);
                   return true;
                 }
                 if (receipt.stillQueued.includes(turn.promptUuid)) {

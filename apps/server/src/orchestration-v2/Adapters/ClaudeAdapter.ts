@@ -16143,6 +16143,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               // a subagent's text-only TaskList, needs Claude's persisted list once;
               // afterward the cache also records an unavailable store.
               const storedTaskList =
+                transport === "local" &&
                 !taskLists.has(liveQuery.nativeThreadId) &&
                 !(
                   toolCall.toolName === "TaskList" &&
@@ -18159,7 +18160,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),
             claudeInChrome,
           });
-          if (shouldResume) {
+          if (transport === "local" && shouldResume) {
             yield* adoptClaudeSessionTaskList({
               environment: adapterOptions.environment,
               cwd: turnInput.runtimePolicy.cwd,

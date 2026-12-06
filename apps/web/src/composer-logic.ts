@@ -135,10 +135,11 @@ export function composerSubmissionIntentForKey(input: {
   if (command === "composer.sendAndNewThread" && !input.isDraftThread) return "background";
   if (command === "composer.sendAndNextThread" && !input.isDraftThread) return "next";
   if (command === "composer.sendSideChat") return "sideChat";
-  // `useChatShortcuts` consumes `thread.steerQueuedMessage` whenever a queued message exists,
-  // so reaching here means the queue is empty.
+  // Ctrl+Enter also submits when `useChatShortcuts` has no queued message to send.
+  const sendNowWithoutQueuedMessage =
+    command === "thread.steerQueuedMessage" && event.ctrlKey && !event.metaKey;
   if (
-    (command !== null && command !== "thread.steerQueuedMessage") ||
+    (command !== null && !sendNowWithoutQueuedMessage) ||
     event.key !== "Enter" ||
     event.shiftKey ||
     event.altKey

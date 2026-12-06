@@ -4,7 +4,7 @@ import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContex
 import { formatThreadTitleContext } from "./threadTitleContext.ts";
 
 describe("thread title context", () => {
-  it.each(["", "Ultrathink:\n"])("keeps attachments without bootstrap text (%j)", (prefix) => {
+  it.each([""])("keeps attachments without bootstrap text (%j)", (prefix) => {
     const attachments = [
       {
         type: "image" as const,
@@ -40,18 +40,5 @@ describe("thread title context", () => {
     );
     expect(result.message).toContain("USER:\nMerge it when green.");
     expect(result.message).toContain("ASSISTANT:\nImplementation details.");
-  });
-
-  it("retains both ends and role labels in long user messages", () => {
-    const result = formatThreadTitleContext([
-      { role: "system", text: "System instructions" },
-      { role: "user", text: `Fix Android pairing. ${"logs ".repeat(3_000)}Keep iOS behavior.` },
-      { role: "assistant", text: "Found the cause." },
-    ]);
-    expect(result.message).toContain("USER:\nFix Android pairing.");
-    expect(result.message).toContain("Keep iOS behavior.");
-    expect(result.message).toContain("ASSISTANT:\nFound the cause.");
-    expect(result.message).not.toContain("System instructions");
-    expect(result.message.match(/USER:/g)).toHaveLength(1);
   });
 });

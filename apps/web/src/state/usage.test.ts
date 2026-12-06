@@ -34,6 +34,7 @@ describe("mergeAnsweredUsage", () => {
         {
           environmentId: "mac" as EnvironmentId,
           label: "mac",
+          pinned: false,
           isPending: false,
           canReadDiagnostics: true,
           isConnected: true,

@@ -489,9 +489,10 @@ const pollHttpReady = Effect.fnUntraced(function* (
     return yield* ownership.pipe(
       Effect.retry({ schedule }),
       Effect.timeout(
-        beforeProbe === undefined
-          ? options.timeout
-          : Duration.sum(options.timeout, SHARED_READINESS_GRACE),
+        Duration.sum(
+          options.timeout,
+          beforeProbe === undefined ? Duration.zero : SHARED_READINESS_GRACE,
+        ),
       ),
       Effect.mapError(
         (cause) =>
@@ -913,11 +914,13 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
   yield* options.onExitObserved?.() ?? Effect.void;
   const exitedWith = (expected: number) =>
     Exit.isSuccess(exit) && Option.exists(exit.value.code, (code) => code === expected);
-  const stateDirOwned = exitedWith(SERVER_EXIT_CODE_STATE_DIR_OWNED);
+  const homeUnavailable =
+    exitedWith(SERVER_EXIT_CODE_STATE_DIR_OWNED) ||
+    exitedWith(SERVER_EXIT_CODE_INCOMPATIBLE_DATABASE);
   const portInUse = exitedWith(SERVER_EXIT_CODE_PORT_IN_USE);
   if (
     !usesControlChannel &&
-    !stateDirOwned &&
+    !homeUnavailable &&
     !portInUse &&
     (yield* Ref.get(ownership)) === undefined
   ) {
@@ -948,7 +951,7 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
       portTaken: true,
     } satisfies BackendProcessExit;
   }
-  if (!stateDirOwned && (yield* Ref.get(ownership)) === "foreign") {
+  if (!homeUnavailable && (yield* Ref.get(ownership)) === "foreign") {
     return {
       code: Option.none(),
       reason: `another server is answering on ${options.httpBaseUrl.href}`,
@@ -1261,10 +1264,10 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
                     return;
                   }
                   if (portTaken && !stopRequested) {
-                    const shouldRestart = yield* (
+                    const moved = yield* (
                       spec.onPortTaken?.(config.value.bootstrap.port) ?? Effect.succeed(false)
                     );
-                    if (!shouldRestart) {
+                    if (!moved) {
                       yield* SubscriptionRef.update(state, (latest) => ({
                         ...latest,
                         desiredRunning: false,

@@ -76,7 +76,7 @@ import {
   claudeMcpAuthorizationUrlFromReply,
   sendClaudeControlRequest,
   makeClaudeAgentSdkProtocolLogger,
-} from "./ClaudeAdapterV2.ts";
+} from "./ClaudeAdapter.ts";
 
 const DRIVER_KIND = ProviderDriverKind.make("claudeCloud");
 // The SDK puts no deadline on control requests, and once a session is

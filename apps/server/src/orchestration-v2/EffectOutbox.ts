@@ -203,6 +203,7 @@ const EFFECT_LANE_BY_TYPE: Record<OrchestrationEffectRequestV2["type"], EffectLa
   "terminal.cleanup": "housekeeping",
   "preview.cleanup": "housekeeping",
   "attachment.cleanup": "housekeeping",
+  "provider-files.cleanup": "housekeeping",
   "thread-content.purge": "housekeeping",
 };
 

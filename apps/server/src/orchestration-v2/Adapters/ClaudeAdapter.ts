@@ -150,6 +150,7 @@ import {
   isDelegatedAppThread,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2ExecutionNode,
+  type OrchestrationV2ProviderCapabilities,
   type OrchestrationV2ProviderFailure,
   type OrchestrationV2PlanArtifact,
   type OrchestrationV2PlanStep,
@@ -169,7 +170,7 @@ import {
 } from "@t3tools/contracts/orchestrationV2";
 import type { ThreadMcpServers } from "@t3tools/contracts/orchestratorMcp";
 import { ProviderMcpSignInError } from "@t3tools/contracts/provider";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
   ProviderApprovalDecision,
   ProviderApprovalFullAccessOverride,
@@ -8014,12 +8015,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         Effect.orElseSucceed(() => []),
       ),
   );
-
-  // Outlives sessions: idle release reopens one every few minutes. A connected server is forgotten,
-  // so losing its sign-in later is announced again.
-  const announcedMcpSignIns = new Set<string>();
-  const mcpSignInKey = (nativeThreadId: string, server: string) =>
-    `${nativeThreadId}\u0000${server}`;
 
   // Messages can name a sent file by its container path, and messages from before T3 saved
   // sent files have nothing else, so a preview of that path fetches the file then.
@@ -16979,7 +16974,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             toolInput,
             callbackOptions,
             queryGeneration,
-            // @effect-diagnostics-next-line abortControllerInEffect:off - Ending the parked prompt aborts this, apart from the fiber that parked it.
+            // oxlint-disable-next-line effecttsgo/abort-controller-in-effect -- the prompt can end from another fiber.
             raised: new AbortController(),
             answer: yield* Deferred.make<PermissionResult | null>(),
             drained: false,
@@ -21213,7 +21208,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 CLAUDE_PROVIDER,
               );
               yield* closeLiveQueryForNativeThread(sourceNativeThreadId);
-              const recordedCursor = yield* resolveClaudeForkUpToMessageId(forkInput, CLAUDE_PROVIDER);
+              const recordedCursor = yield* resolveClaudeForkUpToMessageId(
+                forkInput,
+                CLAUDE_PROVIDER,
+              );
               const upToMessageId =
                 recordedCursor === undefined
                   ? undefined

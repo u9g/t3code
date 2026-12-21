@@ -39,9 +39,9 @@ import { ChildProcessSpawner } from "effect/process";
 import packageJson from "../../../package.json" with { type: "json" };
 import * as ServerConfig from "../../config.ts";
 import {
-  ClaudeProviderCapabilitiesV2,
-  makeClaudeAdapterV2,
-} from "../../orchestration-v2/Adapters/ClaudeAdapterV2.ts";
+  ClaudeProviderCapabilities,
+  makeClaudeAdapter,
+} from "../../orchestration-v2/Adapters/ClaudeAdapter.ts";
 import { makeClaudeCloudQueryRunner } from "../../orchestration-v2/Adapters/ClaudeCloudQueryRunner.ts";
 import * as VcsProcess from "../../vcs/VcsProcess.ts";
 import { resolveClaudeModelCatalog } from "../ClaudeModelCatalog.ts";
@@ -77,20 +77,20 @@ const MAINTENANCE = makeManualOnlyProviderMaintenanceCapabilities({
  * its reach, but its tools reach the session through an in-process relay.
  */
 export const ClaudeCloudCapabilitiesV2 = {
-  ...ClaudeProviderCapabilitiesV2,
+  ...ClaudeProviderCapabilities,
   threads: {
-    ...ClaudeProviderCapabilitiesV2.threads,
+    ...ClaudeProviderCapabilities.threads,
     canRollbackThread: false,
     canForkThread: false,
     canForkFromTurn: false,
     canForkFromSubagentThread: false,
   },
   tools: {
-    ...ClaudeProviderCapabilitiesV2.tools,
+    ...ClaudeProviderCapabilities.tools,
     supportsDynamicToolCallbacks: false,
   },
   checkpointing: {
-    ...ClaudeProviderCapabilitiesV2.checkpointing,
+    ...ClaudeProviderCapabilities.checkpointing,
     appCanCheckpointFilesystem: false,
     providerCanRollbackConversation: false,
     providerRollbackReturnsSnapshot: false,
@@ -219,7 +219,7 @@ export const ClaudeCloudDriver: ProviderDriver<ClaudeCloudSettings, ClaudeCloudD
       homePath: effectiveConfig.homePath,
       customModels: effectiveConfig.customModels,
     } satisfies ClaudeSettings;
-    const orchestrationAdapter = yield* makeClaudeAdapterV2({
+    const orchestrationAdapter = yield* makeClaudeAdapter({
       instanceId,
       settings: adapterSettings,
       environment: claudeEnvironment,

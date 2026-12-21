@@ -1,5 +1,5 @@
 // Claude Code cloud sessions run the adapter over the remote transport. These tests live
-// apart from ClaudeAdapterV2.test.ts so the patch adding them stays out of upstream's file.
+// apart from ClaudeAdapter.test.ts so the patch adding them stays out of upstream's file.
 import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
@@ -36,17 +36,17 @@ import * as Stream from "effect/Stream";
 import { attachmentRelativePath } from "../../attachmentStore.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
+import * as ClaudeAdapter from "./ClaudeAdapter.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 
 const DEFAULT_CLAUDE_SETTINGS = Schema.decodeSync(ClaudeSettings)({});
 const CLAUDE_TEST_MODEL_SELECTION = {
-  instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+  instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
   model: "claude-sonnet-4-6",
   options: [{ id: "effort", value: "ultrathink" }],
 } satisfies ModelSelection;
-const CLAUDE_TEST_RUNTIME_POLICY = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+const CLAUDE_TEST_RUNTIME_POLICY = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
   runtimeMode: "full-access",
   interactionMode: "default",
   cwd: "/workspace",
@@ -63,7 +63,7 @@ function makeClaudeTestAppThread(input: {
     id: input.threadId,
     projectId: ProjectId.make(`project-${input.threadId}`),
     title: "Claude attachment test",
-    providerInstanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+    providerInstanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
     modelSelection: CLAUDE_TEST_MODEL_SELECTION,
     runtimeMode: "full-access",
     interactionMode: "default",
@@ -92,14 +92,14 @@ function makeClaudeTestTurnInput(input: {
   readonly now: DateTime.Utc;
   readonly attemptId: RunAttemptId;
   readonly text: string;
-  readonly attachments: ProviderAdapter.ProviderAdapterV2TurnInput["message"]["attachments"];
+  readonly attachments: ProviderAdapter.ProviderAdapterTurnInput["message"]["attachments"];
   readonly providerTurnOrdinal?: number;
   readonly nativeThreadHasTurns?: boolean;
-  readonly messageCreatedBy?: ProviderAdapter.ProviderAdapterV2TurnInput["message"]["createdBy"];
-  readonly messageCreationSource?: ProviderAdapter.ProviderAdapterV2TurnInput["message"]["creationSource"];
+  readonly messageCreatedBy?: ProviderAdapter.ProviderAdapterTurnInput["message"]["createdBy"];
+  readonly messageCreationSource?: ProviderAdapter.ProviderAdapterTurnInput["message"]["creationSource"];
   readonly modelSelection?: ModelSelection;
-  readonly runtimePolicy?: ProviderAdapter.ProviderAdapterV2RuntimePolicy;
-}): ProviderAdapter.ProviderAdapterV2TurnInput {
+  readonly runtimePolicy?: ProviderAdapter.ProviderAdapterRuntimePolicy;
+}): ProviderAdapter.ProviderAdapterTurnInput {
   return {
     appThread: makeClaudeTestAppThread(input),
     threadId: input.threadId,
@@ -124,26 +124,26 @@ function makeClaudeTestTurnInput(input: {
   };
 }
 
-describe("ClaudeAdapterV2 remote transport", () => {
+describe("ClaudeAdapter remote transport", () => {
   const CLAUDE_CLOUD_DRIVER = ProviderDriverKind.make("claudeCloud");
   const REMOTE_CAPABILITIES = {
-    ...ClaudeAdapterV2.ClaudeProviderCapabilitiesV2,
-    threads: { ...ClaudeAdapterV2.ClaudeProviderCapabilitiesV2.threads, canRollbackThread: false },
+    ...ClaudeAdapter.ClaudeProviderCapabilities,
+    threads: { ...ClaudeAdapter.ClaudeProviderCapabilities.threads, canRollbackThread: false },
   };
 
   const makeRemoteAdapter = Effect.fnUntraced(function* (
     prefix: string,
     options?: {
-      readonly transport?: ClaudeAdapterV2.ClaudeAdapterV2Transport;
-      readonly checkResumable?: ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerShape["checkResumable"];
-      readonly messages?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["messages"];
+      readonly transport?: ClaudeAdapter.ClaudeAdapterTransport;
+      readonly checkResumable?: ClaudeAdapter.ClaudeAgentSdkQueryRunnerShape["checkResumable"];
+      readonly messages?: ClaudeAdapter.ClaudeAgentSdkQuerySession["messages"];
     },
   ) {
     const fileSystem = yield* FileSystem.FileSystem;
     const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({ prefix });
-    const allocations: Array<ClaudeAdapterV2.ClaudeAgentSdkSessionAllocateInput> = [];
+    const allocations: Array<ClaudeAdapter.ClaudeAgentSdkSessionAllocateInput> = [];
     const offeredMessages: Array<SDKUserMessage> = [];
-    const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
+    const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
       instanceId: ProviderInstanceId.make("claude-cloud"),
       settings: DEFAULT_CLAUDE_SETTINGS,
       environment: {},
@@ -248,11 +248,8 @@ describe("ClaudeAdapterV2 remote transport", () => {
           assert.equal(event.value.driver, CLAUDE_CLOUD_DRIVER);
         }).pipe(
           Effect.provide(
-            Layer.mergeAll(
-              IdAllocator.layer,
-              McpProviderSessions.layer,
-              NodeServices.layer,
-              NodeCrypto.layer,
+            Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
+              Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
             ),
           ),
         ),
@@ -260,7 +257,7 @@ describe("ClaudeAdapterV2 remote transport", () => {
   );
 
   it.effect.each(["local", "remote"] as const)(
-    "asks a %s runner whether the session can still take turns before resuming it",
+    "checks whether a %s session can still take turns using its own storage",
     (transport) =>
       Effect.scoped(
         Effect.gen(function* () {
@@ -273,7 +270,7 @@ describe("ClaudeAdapterV2 remote transport", () => {
               }).pipe(
                 Effect.andThen(
                   Effect.fail(
-                    new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+                    new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
                       method: "checkResumable",
                       cause: "archived",
                       reason: "session_archived",
@@ -290,7 +287,7 @@ describe("ClaudeAdapterV2 remote transport", () => {
           const providerThread = yield* remote.runtime.ensureThread(ensureInput);
           const resumed = yield* remote.runtime.resumeThread({ providerThread }).pipe(Effect.exit);
           if (transport === "local") {
-            assert.isTrue(Exit.isSuccess(resumed));
+            assert.isTrue(Exit.isFailure(resumed));
             assert.deepEqual(checked, []);
             return;
           }
@@ -304,11 +301,8 @@ describe("ClaudeAdapterV2 remote transport", () => {
           assert.equal(replacement.nativeThreadRef?.nativeId, "cse_remote_2");
         }).pipe(
           Effect.provide(
-            Layer.mergeAll(
-              IdAllocator.layer,
-              McpProviderSessions.layer,
-              NodeServices.layer,
-              NodeCrypto.layer,
+            Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
+              Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
             ),
           ),
         ),
@@ -320,7 +314,7 @@ describe("ClaudeAdapterV2 remote transport", () => {
       Effect.gen(function* () {
         const startFailed = yield* Deferred.make<
           never,
-          ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError
+          ClaudeAdapter.ClaudeAgentSdkQueryRunnerError
         >();
         const remote = yield* makeRemoteAdapter("claude-remote-start-failure", {
           messages: Stream.fromEffect(Deferred.await(startFailed)),
@@ -344,7 +338,7 @@ describe("ClaudeAdapterV2 remote transport", () => {
 
         yield* Deferred.fail(
           startFailed,
-          new ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError({
+          new ClaudeAdapter.ClaudeAgentSdkQueryRunnerError({
             method: "getSession",
             cause: "The cloud session's worker failed to start (ref_not_found).",
             reason: "branch_not_found",
@@ -366,11 +360,8 @@ describe("ClaudeAdapterV2 remote transport", () => {
         );
       }).pipe(
         Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
+          Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
+            Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
           ),
         ),
       ),
@@ -463,11 +454,8 @@ describe("ClaudeAdapterV2 remote transport", () => {
         ]);
       }).pipe(
         Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
+          Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
+            Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
           ),
         ),
       ),
@@ -545,11 +533,8 @@ describe("ClaudeAdapterV2 remote transport", () => {
         assert.deepEqual(rest, []);
       }).pipe(
         Effect.provide(
-          Layer.mergeAll(
-            IdAllocator.layer,
-            McpProviderSessions.layer,
-            NodeServices.layer,
-            NodeCrypto.layer,
+          Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
+            Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
           ),
         ),
       ),

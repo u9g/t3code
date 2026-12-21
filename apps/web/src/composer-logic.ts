@@ -35,7 +35,12 @@ export type ComposerSlashCommand =
   | "clear"
   | "fork"
   | "wrapped";
-export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate" | "sideChat";
+export type ComposerSubmissionIntent =
+  | "foreground"
+  | "background"
+  | "next"
+  | "alternate"
+  | "sideChat";
 
 /** Past a space, an `@` search that no name fits may be prose, so it shows no menu and owns no keys. */
 export function isComposerMenuShown(trigger: ComposerTrigger | null, itemCount: number): boolean {

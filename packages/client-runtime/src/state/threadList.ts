@@ -282,7 +282,8 @@ export function partitionThreadList<T extends PartitionableThread>(
       pinned: isPinned,
       // Grouped threads stay together when their members work.
       automated: isAutomated,
-      working: inInbox && !isAutomated && workingShelfEnabled && !thread.group && checkWorking(thread),
+      working:
+        inInbox && !isAutomated && workingShelfEnabled && !thread.group && checkWorking(thread),
     });
     sections[section].push(thread);
   }

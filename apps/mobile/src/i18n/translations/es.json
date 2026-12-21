@@ -8284,8 +8284,47 @@
   "aecfd74f4baabd77": "Turnos",
   "74b1034bcdd1b976": "Turnos por día",
   "0a5c2d1a03876bbb": "Turnos",
-  "1f36adb14d995d20": [["count", "plural", {"one": [["scheduled"], " programados · ", ["delegated"], " delegados · en ", ["sessions"], " sesión"], "other": [["scheduled"], " programados · ", ["delegated"], " delegados · en ", ["sessions"], " sesiones"]}]],
-  "9968cc7822c5bf32": [["share"], " de los turnos · ", ["scheduled"], " programados · ", ["delegated"], " delegados · ", ["tokens"], " tokens"],
-  "fb933dd9be549b01": [["share"], " de los turnos · ", ["scheduled"], " programados · ", ["delegated"], " delegados"],
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["scheduled"],
+          " programados · ",
+          ["delegated"],
+          " delegados · en ",
+          ["sessions"],
+          " sesión"
+        ],
+        "other": [
+          ["scheduled"],
+          " programados · ",
+          ["delegated"],
+          " delegados · en ",
+          ["sessions"],
+          " sesiones"
+        ]
+      }
+    ]
+  ],
+  "9968cc7822c5bf32": [
+    ["share"],
+    " de los turnos · ",
+    ["scheduled"],
+    " programados · ",
+    ["delegated"],
+    " delegados · ",
+    ["tokens"],
+    " tokens"
+  ],
+  "fb933dd9be549b01": [
+    ["share"],
+    " de los turnos · ",
+    ["scheduled"],
+    " programados · ",
+    ["delegated"],
+    " delegados"
+  ],
   "c9aefa02806ffd96": "Turnos por hora"
 }

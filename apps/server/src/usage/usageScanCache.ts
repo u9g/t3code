@@ -403,12 +403,12 @@ export function decodeScanCache(
     const isClaude = provider === "claude";
     const isPi = provider === "pi";
     const isLegacyGrok = provider === "grok" && version < 18;
-    // The fork's v20 predates upstream's snapshot/change journal, which supplies baseId.
-    const hasGenerationTiming = version >= 22 || (version === 20 && root.baseId === undefined);
+    // Fork caches before upstream's snapshot/change journal lack its baseId.
+    const hasGenerationTiming =
+      version >= 22 || ((version === 19 || version === 20) && root.baseId === undefined);
     // Upstream used slot 14 for Grok model calls. The fork used it for prompts.
-    const upstreamGrokCalls =
-      provider === "grok" && (version === 18 || version === 21 ||
-        (version === 20 && root.baseId !== undefined));
+    const upstreamGrokCalls = provider === "grok" && version >= 18 && version <= 21;
+
     const supportsUnresolvedTier = version >= 7;
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
@@ -447,7 +447,10 @@ export function decodeScanCache(
       const cacheCreation1h = row[13] ?? 0;
       const prompts = upstreamGrokCalls ? undefined : (row[14] ?? undefined);
       const generationMs = hasGenerationTiming ? (row[15] ?? undefined) : undefined;
-      const modelCalls = (upstreamGrokCalls ? row[14] : row[hasGenerationTiming ? 16 : 15]) ?? 1;
+      const modelCalls =
+        (hasGenerationTiming ? row[16] : upstreamGrokCalls ? row[14] : row[15]) ??
+        (upstreamGrokCalls ? row[14] : undefined) ??
+        1;
 
       const speed = typeof speedIndex === "number" ? SPEEDS[speedIndex] : undefined;
       const model = typeof modelIndex === "number" ? models[modelIndex] : undefined;
@@ -589,10 +592,12 @@ export function decodeScanCache(
     // Earlier caches can lack prompt counts, generation times, or compatible reducer state.
     // Keep their rows for deleted transcripts, but rebuild live ones from the source.
     const legacy =
-      (version < 22 && (
-        entry.p === "claude" || entry.p === "codex" || entry.p === "pi" ||
-        entry.p === "grok" || entry.p === "cursor"
-      )) ||
+      (version < 22 &&
+        (entry.p === "claude" ||
+          entry.p === "codex" ||
+          entry.p === "pi" ||
+          entry.p === "grok" ||
+          entry.p === "cursor")) ||
       (entry.p === "grok" && root.grokTurnFallback !== true) ||
       (entry.p === "pi" && root.piCacheWrite1h !== true) ||
       (format.state !== undefined && version < 6);

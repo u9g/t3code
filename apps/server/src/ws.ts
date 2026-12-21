@@ -168,6 +168,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import { rpcInitialItems } from "./rpcInitialItems.ts";
 import { subscribeChatGptHandoff } from "./provider/CodexChatGptHandoff.ts";
+<<<<<<< HEAD
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
@@ -175,6 +176,122 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
+=======
+import {
+  AcpRegistryOperationError,
+  CommandId,
+  authScopeResponse,
+  AuthAccessStreamError,
+  type AuthAccessStreamEvent,
+  AuthOrchestrationOperateScope,
+  AuthTerminalOperateScope,
+  AuthProvidersManageScope,
+  AuthSettingsWriteScope,
+  type AuthEnvironmentScope,
+  ProviderDriverKind,
+  type RpcScopeAuthorization,
+  type ScheduledTaskListResult,
+  WorkflowRequestError,
+  AuthSessionId,
+  ClientConnectionMethod,
+  ClientDeviceType,
+  ClientOs,
+  CLIENT_LABS_SETTING_KEYS,
+  ClientSurface,
+  ClientWebDeployment,
+  SourceControlProviderKind,
+  type DiscoveredLocalServerList,
+  type EditorId,
+  type ExecutionEnvironmentCapabilities,
+  type FileManagerRevealKind,
+  type OrchestrationV2Command,
+  type GitActionProgressEvent,
+  type GitManagerServiceError,
+  type GitRunStackedActionInput,
+  type GitRunStackedActionResult,
+  type MessageId,
+  type AcpRegistryDisableProviderInput,
+  type AcpRegistryListProvidersInput,
+  type AcpRegistrySetProviderInput,
+  OrchestrationGetFullThreadDiffError,
+  OrchestrationSearchThreadsError,
+  OrchestrationV2SearchThreadError,
+  type OrchestrationV2SearchThreadInput,
+  type OrchestrationV2ThreadProjection,
+  OrchestrationGetTurnDiffError,
+  ORCHESTRATION_V2_WS_METHODS,
+  ORCHESTRATION_PROTOCOL_QUERY_PARAM,
+  CLIENT_CAPABILITIES_QUERY_PARAM,
+  HTTP_USAGE_LIMIT_SOURCES_CAPABILITY,
+  SETTINGS_SECRET_REFERENCES_CAPABILITY,
+  ORCHESTRATION_PROTOCOL_VERSION,
+  PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES,
+  OrchestrationV2DispatchCommandError,
+  OrchestrationV2GetShellSnapshotError,
+  OrchestrationV2GetThreadProjectionError,
+  OrchestrationV2ThreadLaunchError,
+  type OrchestrationProjectShell,
+  type OrchestrationV2GetArchivedShellSnapshotInput,
+  type OrchestrationV2ShellSnapshot,
+  type OrchestrationV2ShellStreamItem,
+  type OrchestrationV2ThreadStreamItem,
+  type ApplicationStoredEvent,
+  type ProjectEntriesFailure,
+  type ProjectFileFailure,
+  type ProjectFileOperation,
+  type ProjectMutation,
+  ProjectListEntriesError,
+  ProjectReadFileError,
+  ProjectSearchContentsError,
+  ProjectSearchEntriesError,
+  ProjectWriteFileError,
+  ProjectMutationError,
+  ProviderUploadFeedbackError,
+  ProviderSetupError,
+  RelayClientInstallFailedError,
+  type RelayClientInstallProgressEvent,
+  type CompactServerConfig,
+  type ResolvedKeybindingsConfig,
+  SERVER_SETTINGS_DEFAULTS_DIGEST,
+  type ServerConfig as ClientServerConfig,
+  type ServerConfigStreamEvent,
+  type ServerDirectEndpoint,
+  type ServerTelemetryStatus,
+  type ServerLifecycleStreamEvent,
+  type ServerProvider,
+  type ServerSettings as ContractServerSettings,
+  compactProviderModelCapabilities,
+  diffServerSettingsWire,
+  encodeSparseServerSettings,
+  serverConfigSnapshotDigest,
+  serverConfigSnapshotUnchangedEvent,
+  serverProviderCheckStamps,
+  serverProviderDeltas,
+  type UsageLimitSourceSnapshot,
+  usageLimitSourceCheckStamps,
+  type FilesystemBrowseFailure,
+  FilesystemBrowseError,
+  AssetWorkspaceContextNotFoundError,
+  AssetWorkspaceContextResolutionError,
+  SOURCE_CONTROL_MEDIA_ASSET,
+  ChatAttachmentId,
+  PersistChatAttachmentsError,
+  RpcClientId,
+  EnvironmentAuthorizationError,
+  ThreadId,
+  type TerminalMetadataStreamEvent,
+  type PullRequestRef,
+  WS_METHODS,
+  WsRpcGroup,
+} from "@t3tools/contracts";
+import {
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerRespondable,
+  HttpServerResponse,
+} from "effect/http";
+import { RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
+>>>>>>> 647be942425 (fix: keep fork features working with the rebased upstream APIs)
 
 import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
@@ -4546,9 +4663,13 @@ const layerWsRpc = (
           [WS_METHODS.pullRequestsPreview]: (input) =>
             withPullRequestViewer(input, pullRequests.preview(input)),
           [WS_METHODS.pullRequestsGitHubLinkPreview]: (input) =>
-            sourceControlDrivers.get("github").pipe(
-              Effect.flatMap((github) => github?.linkPreview?.(input.url) ?? Effect.succeed(null)),
-            ),
+            sourceControlDrivers
+              .get(SourceControlProviderKind.make("github"))
+              .pipe(
+                Effect.flatMap(
+                  (github) => github?.linkPreview?.(input.url) ?? Effect.succeed(null),
+                ),
+              ),
           [WS_METHODS.pullRequestsChecks]: (input) =>
             withPullRequestViewer(input, pullRequests.checks(input)),
           [WS_METHODS.pullRequestsActivity]: (input) =>

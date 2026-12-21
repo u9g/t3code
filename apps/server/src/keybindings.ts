@@ -674,8 +674,9 @@ const make = Effect.gen(function* () {
       if (defaultsToAppend.length > 0 || replacements.length > 0) {
         // With no issues every entry decoded, so the written-back raw entries line up by index.
         const updatedConfig = customConfig.map((entry, index) => {
-          const replacement = replacements.find((late) => isSameKeybindingRule(entry, late.match))
-            ?.replaceWith;
+          const replacement = replacements.find((late) =>
+            isSameKeybindingRule(entry, late.match),
+          )?.replaceWith;
           return { rule: replacement ?? entry, value: replacement ?? runtimeConfig.entries[index] };
         });
         yield* writeConfigAtomically(insertBackfilledDefaults(updatedConfig, defaultsToAppend));

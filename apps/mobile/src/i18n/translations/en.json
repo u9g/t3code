@@ -7792,8 +7792,47 @@
   "aecfd74f4baabd77": "Turns",
   "74b1034bcdd1b976": "Daily turns",
   "0a5c2d1a03876bbb": "Turns",
-  "1f36adb14d995d20": [["count", "plural", {"one": [["scheduled"], " scheduled · ", ["delegated"], " delegated · across ", ["sessions"], " session"], "other": [["scheduled"], " scheduled · ", ["delegated"], " delegated · across ", ["sessions"], " sessions"]}]],
-  "9968cc7822c5bf32": [["share"], " of turns · ", ["scheduled"], " scheduled · ", ["delegated"], " delegated · ", ["tokens"], " tokens"],
-  "fb933dd9be549b01": [["share"], " of turns · ", ["scheduled"], " scheduled · ", ["delegated"], " delegated"],
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["scheduled"],
+          " scheduled · ",
+          ["delegated"],
+          " delegated · across ",
+          ["sessions"],
+          " session"
+        ],
+        "other": [
+          ["scheduled"],
+          " scheduled · ",
+          ["delegated"],
+          " delegated · across ",
+          ["sessions"],
+          " sessions"
+        ]
+      }
+    ]
+  ],
+  "9968cc7822c5bf32": [
+    ["share"],
+    " of turns · ",
+    ["scheduled"],
+    " scheduled · ",
+    ["delegated"],
+    " delegated · ",
+    ["tokens"],
+    " tokens"
+  ],
+  "fb933dd9be549b01": [
+    ["share"],
+    " of turns · ",
+    ["scheduled"],
+    " scheduled · ",
+    ["delegated"],
+    " delegated"
+  ],
   "c9aefa02806ffd96": "Hourly turns"
 }

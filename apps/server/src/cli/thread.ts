@@ -1651,6 +1651,11 @@ const threadConfigureCommand = Command.make("configure", {
               ...options.map((option) => `${option.id}=${option.value}`),
             ].join("  "),
           );
+        }),
+      );
+    }).pipe(reportThreadErrors),
+  ),
+);
 
 /**
  * The command_execution items running now, in every running thread or in `only`.

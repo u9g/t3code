@@ -7343,8 +7343,42 @@
   "aecfd74f4baabd77": "轮次",
   "74b1034bcdd1b976": "每日轮次",
   "0a5c2d1a03876bbb": "轮次",
-  "1f36adb14d995d20": [["count", "plural", {"other": ["已计划 ", ["scheduled"], " 轮 · 已委派 ", ["delegated"], " 轮 · 共 ", ["sessions"], " 个会话"]}]],
-  "9968cc7822c5bf32": ["占总轮次的 ", ["share"], " · 已计划 ", ["scheduled"], " 轮 · 已委派 ", ["delegated"], " 轮 · ", ["tokens"], " 个 token"],
-  "fb933dd9be549b01": ["占总轮次的 ", ["share"], " · 已计划 ", ["scheduled"], " 轮 · 已委派 ", ["delegated"], " 轮"],
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [
+          "已计划 ",
+          ["scheduled"],
+          " 轮 · 已委派 ",
+          ["delegated"],
+          " 轮 · 共 ",
+          ["sessions"],
+          " 个会话"
+        ]
+      }
+    ]
+  ],
+  "9968cc7822c5bf32": [
+    "占总轮次的 ",
+    ["share"],
+    " · 已计划 ",
+    ["scheduled"],
+    " 轮 · 已委派 ",
+    ["delegated"],
+    " 轮 · ",
+    ["tokens"],
+    " 个 token"
+  ],
+  "fb933dd9be549b01": [
+    "占总轮次的 ",
+    ["share"],
+    " · 已计划 ",
+    ["scheduled"],
+    " 轮 · 已委派 ",
+    ["delegated"],
+    " 轮"
+  ],
   "c9aefa02806ffd96": "每小时轮次"
 }

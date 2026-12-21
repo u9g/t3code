@@ -841,9 +841,9 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
                   ? "settled"
                   : !grouped.group && isAutomated(grouped)
                     ? "automations"
-                  : workingShelfEnabled && !grouped.group && isThreadWorking(projected)
-                    ? "working"
-                    : "active";
+                    : workingShelfEnabled && !grouped.group && isThreadWorking(projected)
+                      ? "working"
+                      : "active";
             return {
               section,
               thread: optimisticDrop.clearsSnooze
@@ -4122,7 +4122,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         scopeThreadRef(thread.environmentId, thread.id),
                       );
                       const isCard =
-                        section === "active" || section === "pinned" || section === "working" || section === "automations";
+                        section === "active" ||
+                        section === "pinned" ||
+                        section === "working" ||
+                        section === "automations";
                       const outline = outlines.get(threadKey);
                       const rowVariant = outline
                         ? "outline"

@@ -13398,17 +13398,35 @@
   "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."],
   "92689eabbed9a143": "Claude artifact",
   "f7dc9eb50968547f": "Notion page",
-  "fe36682c5cc8e636": ["Apps mit direktem Zugriff auf ", {"i": 1, "v": "v"}, ", etwa Claude Code oder Codex, melden sich über die eigene Adresse der Umgebung an. Cloud-Apps benötigen T3 Connect, das in diesem Build nicht enthalten ist."],
+  "fe36682c5cc8e636": [
+    "Apps mit direktem Zugriff auf ",
+    { "i": 1, "v": "v" },
+    ", etwa Claude Code oder Codex, melden sich über die eigene Adresse der Umgebung an. Cloud-Apps benötigen T3 Connect, das in diesem Build nicht enthalten ist."
+  ],
   "54de72bed82cad44": "Führe den Befehl für deine App aus und melde dich in der App an (in Claude Code über /mcp).",
   "a5da7651c81d5e21": "Füge den unten angezeigten Code auf der Anmeldeseite ein, die sich öffnet.",
   "157fff4c984665e4": "Prüfungen fehlgeschlagen",
   "8d350dce667a61c8": [["status"], " · Prüfungen fehlgeschlagen"],
-  "0d54a4c581ad6616": [["target"], " bleibt jetzt mit ", ["browser"], " synchron. Lösche die Cookies, um das zu beenden."],
+  "0d54a4c581ad6616": [
+    ["target"],
+    " bleibt jetzt mit ",
+    ["browser"],
+    " synchron. Lösche die Cookies, um das zu beenden."
+  ],
   "d19b46212f2f8431": "Eingabe: In neuem Nebenchat senden",
   "aec14472fea2758b": "Nutzung: Gesprächsrunden",
   "f00953fc0c85d582": "Nutzung: Geschwindigkeit",
   "15c0187f81a806c5": [["scheduled"], " geplant · ", ["delegated"], " delegiert"],
-  "9968cc7822c5bf32": [["share"], " der Gesprächsrunden · ", ["scheduled"], " geplant · ", ["delegated"], " delegiert · ", ["tokens"], " Tokens"],
+  "9968cc7822c5bf32": [
+    ["share"],
+    " der Gesprächsrunden · ",
+    ["scheduled"],
+    " geplant · ",
+    ["delegated"],
+    " delegiert · ",
+    ["tokens"],
+    " Tokens"
+  ],
   "c9aefa02806ffd96": "Gesprächsrunden pro Stunde",
   "74b1034bcdd1b976": "Gesprächsrunden pro Tag",
   "74dadde9f8390c68": "Gesprächsrunden",

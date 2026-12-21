@@ -223,7 +223,9 @@ export const make = Effect.gen(function* () {
                 "assetDirectory" in source
                   ? serveDesktopAsset(
                       request,
-                      custom ? source.assetDirectory : input.resolveAssetDirectory?.() ?? source.assetDirectory,
+                      custom
+                        ? source.assetDirectory
+                        : (input.resolveAssetDirectory?.() ?? source.assetDirectory),
                       !!custom,
                     )
                   : proxyRequest(request, source, DESKTOP_HOST).pipe(

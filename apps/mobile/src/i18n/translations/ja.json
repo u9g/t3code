@@ -8300,8 +8300,42 @@
   "aecfd74f4baabd77": "ターン数",
   "74b1034bcdd1b976": "日ごとのターン数",
   "0a5c2d1a03876bbb": "ターン数",
-  "1f36adb14d995d20": [["count", "plural", {"other": ["スケジュール ", ["scheduled"], " 件 · 委任 ", ["delegated"], " 件 · 全 ", ["sessions"], " セッション"]}]],
-  "9968cc7822c5bf32": ["全ターンの ", ["share"], " · スケジュール ", ["scheduled"], " 件 · 委任 ", ["delegated"], " 件 · ", ["tokens"], " トークン"],
-  "fb933dd9be549b01": ["全ターンの ", ["share"], " · スケジュール ", ["scheduled"], " 件 · 委任 ", ["delegated"], " 件"],
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [
+          "スケジュール ",
+          ["scheduled"],
+          " 件 · 委任 ",
+          ["delegated"],
+          " 件 · 全 ",
+          ["sessions"],
+          " セッション"
+        ]
+      }
+    ]
+  ],
+  "9968cc7822c5bf32": [
+    "全ターンの ",
+    ["share"],
+    " · スケジュール ",
+    ["scheduled"],
+    " 件 · 委任 ",
+    ["delegated"],
+    " 件 · ",
+    ["tokens"],
+    " トークン"
+  ],
+  "fb933dd9be549b01": [
+    "全ターンの ",
+    ["share"],
+    " · スケジュール ",
+    ["scheduled"],
+    " 件 · 委任 ",
+    ["delegated"],
+    " 件"
+  ],
   "c9aefa02806ffd96": "時間ごとのターン数"
 }

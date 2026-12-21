@@ -7564,8 +7564,42 @@
   "aecfd74f4baabd77": "턴",
   "74b1034bcdd1b976": "일별 턴",
   "0a5c2d1a03876bbb": "턴",
-  "1f36adb14d995d20": [["count", "plural", {"other": ["예약 ", ["scheduled"], "개 · 위임 ", ["delegated"], "개 · 세션 ", ["sessions"], "개"]}]],
-  "9968cc7822c5bf32": ["전체 턴의 ", ["share"], " · 예약 ", ["scheduled"], "개 · 위임 ", ["delegated"], "개 · 토큰 ", ["tokens"], "개"],
-  "fb933dd9be549b01": ["전체 턴의 ", ["share"], " · 예약 ", ["scheduled"], "개 · 위임 ", ["delegated"], "개"],
+  "1f36adb14d995d20": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [
+          "예약 ",
+          ["scheduled"],
+          "개 · 위임 ",
+          ["delegated"],
+          "개 · 세션 ",
+          ["sessions"],
+          "개"
+        ]
+      }
+    ]
+  ],
+  "9968cc7822c5bf32": [
+    "전체 턴의 ",
+    ["share"],
+    " · 예약 ",
+    ["scheduled"],
+    "개 · 위임 ",
+    ["delegated"],
+    "개 · 토큰 ",
+    ["tokens"],
+    "개"
+  ],
+  "fb933dd9be549b01": [
+    "전체 턴의 ",
+    ["share"],
+    " · 예약 ",
+    ["scheduled"],
+    "개 · 위임 ",
+    ["delegated"],
+    "개"
+  ],
   "c9aefa02806ffd96": "시간별 턴"
 }

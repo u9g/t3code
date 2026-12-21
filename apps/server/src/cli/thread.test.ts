@@ -38,7 +38,9 @@ import {
 } from "./thread.ts";
 
 const provideToolSession = (call: McpToolSession["call"]) =>
-  Effect.provideService(ThreadToolSessionConnector, () => Effect.succeed({ call, listTools: () => Effect.die("unexpected tools/list call") }));
+  Effect.provideService(ThreadToolSessionConnector, () =>
+    Effect.succeed({ call, listTools: () => Effect.die("unexpected tools/list call") }),
+  );
 
 const threadId = ThreadId.make("thread-1");
 const runId = RunId.make("run-1");

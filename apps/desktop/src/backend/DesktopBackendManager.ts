@@ -490,7 +490,11 @@ const pollHttpReady = Effect.fnUntraced(function* (
     const readinessUrl = new URL(BACKEND_READINESS_PATH, options.httpBaseUrl);
     return yield* ownership.pipe(
       Effect.retry({ schedule }),
-      Effect.timeout(options.timeout),
+      Effect.timeout(
+        beforeProbe === undefined
+          ? options.timeout
+          : Duration.sum(options.timeout, SHARED_READINESS_GRACE),
+      ),
       Effect.mapError(
         (cause) =>
           new BackendReadinessTimeoutError({
@@ -503,7 +507,9 @@ const pollHttpReady = Effect.fnUntraced(function* (
     );
   }
 
-  const proveReadiness = waitForBackendProof(options, beforeProbe).pipe(Effect.as<BackendOwnership>("launched"));
+  const proveReadiness = waitForBackendProof(options, beforeProbe).pipe(
+    Effect.as<BackendOwnership>("launched"),
+  );
   // A descriptor can reveal a port collision. Only the proof can establish readiness.
   const detectForeignListener = ownership.pipe(
     Effect.orElseSucceed(() => undefined),

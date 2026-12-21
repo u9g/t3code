@@ -53,7 +53,7 @@ it("keeps the Snooze menu open after opening the rail on a crowded Woke row", as
   // The card's icon is the visible hover target while the sidebar rail is closed.
   const hoverTarget = page.elementLocator(row.element().querySelector("[data-thread-icon]")!);
   await userEvent.hover(hoverTarget);
-  const snooze = row.getByRole("button", { name: "Snooze thread" });
+  const snooze = row.getByRole("button", { name: "Woke from snooze" });
   await userEvent.hover(snooze);
   const hoveredLeft = snooze.element().getBoundingClientRect().left;
   await commands.pointerDown();

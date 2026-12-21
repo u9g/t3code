@@ -268,8 +268,12 @@ describe.each(["local"] as const)("ClaudeAdapter %s thread MCP servers", (transp
       return opened[0]!.options;
     }).pipe(
       Effect.provide(
-        Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
-          Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        Layer.mergeAll(
+          IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+          NodeCrypto.layerSecureRandom,
         ),
       ),
     );

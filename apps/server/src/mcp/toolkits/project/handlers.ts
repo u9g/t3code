@@ -31,8 +31,8 @@ import * as ThreadImportService from "../../../orchestration-v2/ThreadImportServ
 import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import { resolveTarget } from "../../../pullRequest/pullRequestTarget.ts";
-import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as ThreadMcpServers from "../../../orchestration-v2/ThreadMcpServers.ts";
+import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
 import * as Claims from "../../../orchestration-v2/AttachmentClaims.ts";
 import * as Project from "../../../project/ProjectService.ts";
 import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
@@ -65,8 +65,8 @@ import { firstLineTitle } from "../../firstLineTitle.ts";
 import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as SpawnGroup from "../../spawnGroup.ts";
 import {
-  launchCommandId,
   assertFullAccess,
+  launchCommandId,
   loadCaller,
   newCommandId,
   readCaller,
@@ -634,12 +634,12 @@ const launchesThread = McpToolAccess.startsThreads(
             )
           : resolvedSelection;
       if (input.mcpServers !== undefined) {
-        // Their tools run without approval, so only a caller that needs none may add them.
+        // Their tools run without approval, so only a full-access caller may add them.
         yield* assertFullAccess(
           context,
           "Giving a thread MCP servers needs a full-access calling thread or client.",
         );
-        yield* assertTakesThreadMcpServers(modelSelection.instanceId);
+        if (!replaying) yield* assertTakesThreadMcpServers(modelSelection.instanceId);
       }
       // A task delegated over a link does have a parent: `runtimeMode` is already that thread's
       // mode, capped by the link's access.

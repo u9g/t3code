@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 // A thread's own MCP servers, as `t3 thread start --mcp-config` gives them, on local
-// Claude. Kept apart from ClaudeAdapterV2.test.ts.
+// Claude. Kept apart from ClaudeAdapter.test.ts.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   EnvironmentId,
@@ -33,15 +33,15 @@ import type * as McpProviderSession from "@t3tools/provider-core/server/mcpSessi
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
-import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
+import * as ClaudeAdapter from "./ClaudeAdapter.ts";
 
 const DEFAULT_CLAUDE_SETTINGS = Schema.decodeSync(ClaudeSettings)({});
 const MODEL_SELECTION = {
-  instanceId: ProviderInstanceId.make(ClaudeAdapterV2.CLAUDE_PROVIDER),
+  instanceId: ProviderInstanceId.make(ClaudeAdapter.CLAUDE_PROVIDER),
   model: "claude-sonnet-4-6",
 } satisfies ModelSelection;
 const runtimePolicy = (runtimeMode: "full-access" | "approval-required") =>
-  ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+  ProviderAdapter.ProviderAdapterRuntimePolicy.make({
     runtimeMode,
     interactionMode: "default",
     cwd: "/workspace",
@@ -69,7 +69,7 @@ const T3_CODE_SERVER = {
   type: "http",
   url: "http://127.0.0.1:43123/mcp",
   headers: { Authorization: "Bearer t3-token" },
-  timeout: ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+  timeout: ClaudeAdapter.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
 } as const;
 
 describe("claudeMcpQueryOverrides with thread MCP servers", () => {
@@ -79,7 +79,7 @@ describe("claudeMcpQueryOverrides with thread MCP servers", () => {
     const configuredUrl = "https://settings.example.test/mcp";
     const configuredTransport = { type: "http", url: configuredUrl, headers: [] } as const;
     assert.deepEqual(
-      ClaudeAdapterV2.claudeMcpQueryOverrides({
+      ClaudeAdapter.claudeMcpQueryOverrides({
         mcpSession: {
           ...mcpSessionFor(threadId),
           tools: {
@@ -96,7 +96,7 @@ describe("claudeMcpQueryOverrides with thread MCP servers", () => {
         allowedTools: ["Read"],
       }),
       {
-        allowedTools: ["Read", ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD, "mcp__gem__*"],
+        allowedTools: ["Read", ClaudeAdapter.CLAUDE_T3_MCP_TOOL_WILDCARD, "mcp__gem__*"],
         mcpServers: {
           configured: { type: "http", url: configuredUrl, headers: {} },
           ...GEM,
@@ -109,7 +109,7 @@ describe("claudeMcpQueryOverrides with thread MCP servers", () => {
 
   it("gives them to Claude even without T3 Code's own server", () => {
     assert.deepEqual(
-      ClaudeAdapterV2.claudeMcpQueryOverrides({
+      ClaudeAdapter.claudeMcpQueryOverrides({
         mcpSession: undefined,
         threadMcpServers: GEM,
         readOnlySandbox: false,
@@ -119,23 +119,23 @@ describe("claudeMcpQueryOverrides with thread MCP servers", () => {
   });
 
   it("leaves their tools to ask in a read-only sandbox", () => {
-    const overrides = ClaudeAdapterV2.claudeMcpQueryOverrides({
+    const overrides = ClaudeAdapter.claudeMcpQueryOverrides({
       mcpSession: mcpSessionFor(threadId),
       threadMcpServers: GEM,
       readOnlySandbox: true,
     });
     assert.deepEqual(overrides.mcpServers, { ...GEM, "t3-code": T3_CODE_SERVER });
-    assert.deepEqual(overrides.allowedTools, ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS);
+    assert.deepEqual(overrides.allowedTools, ClaudeAdapter.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS);
   });
 
   it("keeps a live query only while its thread servers stay the same", () => {
-    const queryPolicy = ClaudeAdapterV2.claudeRuntimeQueryPolicyForRuntimePolicy(
+    const queryPolicy = ClaudeAdapter.claudeRuntimeQueryPolicyForRuntimePolicy(
       runtimePolicy("approval-required"),
     );
     const key = (threadMcpServers: typeof GEM | undefined) =>
-      ClaudeAdapterV2.claudeEffectiveQueryPolicyKey(
+      ClaudeAdapter.claudeEffectiveQueryPolicyKey(
         queryPolicy,
-        ClaudeAdapterV2.claudeMcpQueryOverrides({
+        ClaudeAdapter.claudeMcpQueryOverrides({
           mcpSession: mcpSessionFor(threadId),
           threadMcpServers,
           readOnlySandbox: false,
@@ -155,7 +155,7 @@ function turnInput(input: {
   readonly providerThread: OrchestrationV2ProviderThread;
   readonly now: DateTime.Utc;
   readonly runtimeMode: "full-access" | "approval-required";
-}): ProviderAdapter.ProviderAdapterV2TurnInput {
+}): ProviderAdapter.ProviderAdapterTurnInput {
   const attemptId = RunAttemptId.make(`attempt-${input.threadId}`);
   const appThread: OrchestrationV2AppThread = {
     createdBy: "user",
@@ -202,13 +202,13 @@ function turnInput(input: {
   };
 }
 
-describe.each(["local"] as const)("ClaudeAdapterV2 %s thread MCP servers", (transport) => {
+describe.each(["local"] as const)("ClaudeAdapter %s thread MCP servers", (transport) => {
   /** Starts one turn of a thread with servers and returns the options its query opened with. */
   const openedQueryOptions = (runtimeMode: "full-access" | "approval-required") =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const opened: Array<ClaudeAdapterV2.ClaudeAgentSdkQueryOpenInput> = [];
-      const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({
+      const opened: Array<ClaudeAdapter.ClaudeAgentSdkQueryOpenInput> = [];
+      const adapter = yield* ClaudeAdapter.makeClaudeAdapter({
         instanceId: MODEL_SELECTION.instanceId,
         settings: DEFAULT_CLAUDE_SETTINGS,
         environment: {},
@@ -268,11 +268,8 @@ describe.each(["local"] as const)("ClaudeAdapterV2 %s thread MCP servers", (tran
       return opened[0]!.options;
     }).pipe(
       Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
+        Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
+          Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         ),
       ),
     );

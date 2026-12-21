@@ -1146,46 +1146,54 @@ const gemMcpServers = {
   },
 };
 
-it.live("keeps a launch's MCP servers for its thread, out of the thread's events", () => withGitRepo("launch-mcp-", ({ repo }) => {
-  const saved = new Map<ThreadId, unknown>();
-  const fixture = makeLaunchFixture({ workspaceRoot: repo });
-  const layerStore = Layer.succeed(ThreadMcpServers.ThreadMcpServers, {
-    save: (threadId, servers) => Effect.sync(() => void saved.set(threadId, servers)),
-    read: () => Effect.die("unused"),
-    remove: () => Effect.die("unused"),
-  });
-  return Effect.gen(function* () {
-    const launches = yield* ThreadLaunch.ThreadLaunchService;
-    const threads = yield* ThreadManagement.ThreadManagementService;
-    const launched = yield* launches.launch({
-      ...launchInput({ command: "command:launch:mcp", thread: "thread:mcp", message: "Go" }),
-      mcpServers: gemMcpServers,
+it.live("keeps a launch's MCP servers for its thread, out of the thread's events", () =>
+  withGitRepo("launch-mcp-", ({ repo }) => {
+    const saved = new Map<ThreadId, unknown>();
+    const fixture = makeLaunchFixture({ workspaceRoot: repo });
+    const layerStore = Layer.succeed(ThreadMcpServers.ThreadMcpServers, {
+      save: (threadId, servers) => Effect.sync(() => void saved.set(threadId, servers)),
+      read: () => Effect.undefined,
+      remove: () => Effect.void,
     });
-
-    assert.deepStrictEqual([...saved], [[launched.threadId, gemMcpServers]]);
-    const events = yield* threads.streamStoredEventsFrom({ threadId: launched.threadId }).pipe(
-      Stream.takeUntil((stored) => stored.event.type === "run.created"),
-      Stream.runCollect,
-    );
-    assert.notInclude(JSON.stringify(events), "gem-token");
-  }).pipe(Effect.provide(fixture.layer.pipe(Layer.provide(layerStore))));
-}));
-
-it.live("creates no thread when its MCP servers cannot be kept", () => withGitRepo("launch-mcp-unsaved-", ({ repo }) => {
-  // The default store keeps nothing, as when the server has no secret store.
-  const fixture = makeLaunchFixture({ workspaceRoot: repo });
-  return Effect.gen(function* () {
-    const launches = yield* ThreadLaunch.ThreadLaunchService;
-    const threads = yield* ThreadManagement.ThreadManagementService;
-    const threadId = ThreadId.make("thread:mcp-unsaved");
-    const exit = yield* launches
-      .launch({
-        ...launchInput({ command: "command:launch:mcp-unsaved", thread: threadId, message: "Go" }),
+    return Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const launched = yield* launches.launch({
+        ...launchInput({ command: "command:launch:mcp", thread: "thread:mcp", message: "Go" }),
         mcpServers: gemMcpServers,
-      })
-      .pipe(Effect.exit);
+      });
 
-    assert.isTrue(Exit.isFailure(exit));
-    assert.isNull(yield* threads.getThreadShell(threadId));
-  }).pipe(Effect.provide(fixture.layer));
-}));
+      assert.deepStrictEqual([...saved], [[launched.threadId, gemMcpServers]]);
+      const events = yield* threads.streamStoredEventsFrom({ threadId: launched.threadId }).pipe(
+        Stream.takeUntil((stored) => stored.event.type === "run.created"),
+        Stream.runCollect,
+      );
+      assert.notInclude(JSON.stringify(events), "gem-token");
+    }).pipe(Effect.provide(fixture.layer.pipe(Layer.provide(layerStore))));
+  }),
+);
+
+it.live("creates no thread when its MCP servers cannot be kept", () =>
+  withGitRepo("launch-mcp-unsaved-", ({ repo }) => {
+    // The default store keeps nothing, as when the server has no secret store.
+    const fixture = makeLaunchFixture({ workspaceRoot: repo });
+    return Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const threadId = ThreadId.make("thread:mcp-unsaved");
+      const exit = yield* launches
+        .launch({
+          ...launchInput({
+            command: "command:launch:mcp-unsaved",
+            thread: threadId,
+            message: "Go",
+          }),
+          mcpServers: gemMcpServers,
+        })
+        .pipe(Effect.exit);
+
+      assert.isTrue(Exit.isFailure(exit));
+      assert.isNull(yield* threads.getThreadShell(threadId));
+    }).pipe(Effect.provide(fixture.layer));
+  }),
+);

@@ -23,6 +23,7 @@ const task = (id: string, overrides: Partial<ScheduledTask>): ScheduledTask => (
   schedule: { type: "interval", everyMs: 3_600_000 },
   projectId: ProjectId.make("project"),
   threadId: null,
+  sendMode: "queue",
   workspaceStrategy: { type: "root" },
   modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
   runtimeMode: "full-access",

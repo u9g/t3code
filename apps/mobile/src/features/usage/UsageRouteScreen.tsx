@@ -581,6 +581,7 @@ function ChartCard(props: {
   readonly fill?: boolean;
 }) {
   const { merged, metric } = props;
+  const gt = useGT();
   const locale = useLocale();
   const hasActivity = props.daily.some(
     (period) => (metric === "turns" ? period.prompts : period.totalTokens) > 0,

@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import { CodexAppServerRequestError } from "effect-codex-app-server/errors";
 import { vi } from "vite-plus/test";
 import * as McpAppModelContext from "../src/mcpApps/McpAppModelContext.ts";
+import * as ThreadMcpServers from "../src/orchestration-v2/ThreadMcpServers.ts";
 
 const messageText = (projection: OrchestrationV2ThreadProjection, id: string) =>
   projection.messages.find((message) => message.id === id)?.text;
@@ -898,6 +899,56 @@ describe("Regressions: Run Execution", () => {
           assert.isNull(p.subagents[0]?.result ?? null);
         }),
       );
+    },
+  );
+});
+
+describe("thread MCP servers", () => {
+  const servers = {
+    review: {
+      type: "http" as const,
+      url: "https://review.example/mcp",
+      headers: { Authorization: "Bearer thread-token" },
+    },
+  };
+  const story = Story.make({
+    name: "thread-mcp-servers",
+    providers: { claude: { driver: "claudeAgent" }, codex: { driver: "codex" } },
+  });
+  const store = {
+    read: () => Effect.succeed(servers),
+    save: () => Effect.void,
+    remove: () => Effect.void,
+  };
+
+  it.effect.each(["claude", "codex"] as const)(
+    "uses the thread's MCP configuration when starting %s",
+    (provider) => {
+      const thread = Thread.ref("thread-tools");
+      const start = story.providers.claude.startTurn;
+      return story(
+        Story.when(
+          Thread.create(thread, {
+            modelSelection: { instanceId: ProviderInstanceId.make(provider), model: "model" },
+          }),
+        ),
+        Story.when(Thread.send(thread, "Review the diff")),
+        ...(provider === "claude"
+          ? [
+              Story.call(start, { threadId: thread }),
+              Story.fail(start, (call) => {
+                assert.deepEqual(call.raw.mcpServers, servers);
+                return Provider.startError("The review service could not start")(call);
+              }),
+            ]
+          : []),
+        Story.runs(thread, ["failed"]),
+        Story.projection(thread, (projection) => {
+          const errors = errorText(projection).join("\n");
+          assert.notInclude(errors, "thread-token");
+          if (provider === "codex") assert.include(errors, "cannot use");
+        }),
+      ).pipe(Effect.provideService(ThreadMcpServers.ThreadMcpServers, store));
     },
   );
 });

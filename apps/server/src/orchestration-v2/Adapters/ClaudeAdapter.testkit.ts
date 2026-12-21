@@ -1189,12 +1189,8 @@ export function layerClaudeCloudProviderAdapterRegistry<E, R>(input: {
     makeClaudeCloudReplayAdapter.pipe(Effect.map((adapter) => [adapter])),
   ).pipe(
     Layer.provide(
-      Layer.mergeAll(
-        input.queryRunner,
-        IdAllocator.layer,
-        NodeServices.layer,
-        NodeCrypto.layer,
-        layerServerConfig,
+      Layer.mergeAll(input.queryRunner, IdAllocator.layer, layerServerConfig).pipe(
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
       ),
     ),
   );

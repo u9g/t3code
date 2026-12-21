@@ -41,7 +41,7 @@ const MODEL_SELECTION = {
   model: "claude-sonnet-4-6",
 } satisfies ModelSelection;
 const runtimePolicy = (runtimeMode: "full-access" | "approval-required") =>
-  ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+  ProviderAdapter.ProviderAdapterRuntimePolicy.make({
     runtimeMode,
     interactionMode: "default",
     cwd: "/workspace",
@@ -152,12 +152,8 @@ describe("claudeMcpQueryOverrides with thread MCP servers", () => {
   it("matches pre-approved MCP tools by exact name or server wildcard", () => {
     const allowed = ["Read", "mcp__gem__*", "mcp__t3-code__t3_thread_list"];
     assert.isTrue(ClaudeAdapter.claudeMcpToolPreApproved("mcp__gem__propose", allowed));
-    assert.isTrue(
-      ClaudeAdapter.claudeMcpToolPreApproved("mcp__t3-code__t3_thread_list", allowed),
-    );
-    assert.isFalse(
-      ClaudeAdapter.claudeMcpToolPreApproved("mcp__t3-code__t3_thread_send", allowed),
-    );
+    assert.isTrue(ClaudeAdapter.claudeMcpToolPreApproved("mcp__t3-code__t3_thread_list", allowed));
+    assert.isFalse(ClaudeAdapter.claudeMcpToolPreApproved("mcp__t3-code__t3_thread_send", allowed));
     assert.isFalse(ClaudeAdapter.claudeMcpToolPreApproved("mcp__gemini__ask", allowed));
     assert.isFalse(ClaudeAdapter.claudeMcpToolPreApproved("Read", allowed));
   });
@@ -168,7 +164,7 @@ function turnInput(input: {
   readonly providerThread: OrchestrationV2ProviderThread;
   readonly now: DateTime.Utc;
   readonly runtimeMode: "full-access" | "approval-required";
-}): ProviderAdapter.ProviderAdapterV2TurnInput {
+}): ProviderAdapter.ProviderAdapterTurnInput {
   const attemptId = RunAttemptId.make(`attempt-${input.threadId}`);
   const appThread: OrchestrationV2AppThread = {
     createdBy: "user",
@@ -286,14 +282,11 @@ describe.each(["local", "remote"] as const)("ClaudeAdapter %s thread MCP servers
       return opened[0]!.options;
     }).pipe(
       Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
-          NodeCrypto.layerSecureRandom,
+        Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
+          Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         ),
-      );
+      ),
+    );
 
   it.effect("opens the query with the thread's servers pre-approved beside t3-code", () =>
     Effect.scoped(

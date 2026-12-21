@@ -1913,39 +1913,46 @@ it.effect("stops a Claude Cloud workflow through its session like a local Claude
     } as unknown as ProviderAdapter.ProviderAdapterSessionRuntime;
     const layerTest = ThreadManagementService.layer.pipe(
       Layer.provide(
-        Layer.mock(Orchestrator.OrchestratorV2)({
-          getThreadRecords: () =>
-            Effect.succeed({
-              thread: { id: threadId, deletedAt: null },
-              subagents: [
-                {
-                  id: subagentId,
-                  threadId,
-                  runId,
-                  origin: "provider_native",
-                  driver,
-                  providerInstanceId: instanceId,
-                  providerThreadId: null,
-                  nativeTaskRef: { driver, nativeId: "native-workflow-id", strength: "strong" },
-                  workflow: { phases: [], agents: [] },
-                  status: "running",
-                },
-              ],
-              runs: [{ id: runId, providerThreadId }],
-              providerThreads: [providerThread],
-            } as unknown as OrchestrationV2ThreadProjection),
-        }),
+        Layer.effect(
+          Orchestrator.OrchestratorV2,
+          Effect.map(Orchestrator.OrchestratorV2, (orchestrator) => ({
+            ...orchestrator,
+            getThreadRecords: () =>
+              Effect.succeed({
+                thread: { id: threadId, deletedAt: null },
+                subagents: [
+                  {
+                    id: subagentId,
+                    threadId,
+                    runId,
+                    origin: "provider_native",
+                    driver,
+                    providerInstanceId: instanceId,
+                    providerThreadId: null,
+                    nativeTaskRef: { driver, nativeId: "native-workflow-id", strength: "strong" },
+                    workflow: { phases: [], agents: [] },
+                    status: "running",
+                  },
+                ],
+                runs: [{ id: runId, providerThreadId }],
+                providerThreads: [providerThread],
+              } as unknown as OrchestrationV2ThreadProjection),
+          })),
+        ),
       ),
       Layer.provide(
-        Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
-          get: (id) => {
-            expect(id).toBe(providerSessionId);
-            return Effect.succeedSome(runtime);
-          },
-        }),
+        Layer.effect(
+          ProviderSessionManager.ProviderSessionManagerV2,
+          Effect.map(ProviderSessionManager.ProviderSessionManagerV2, (sessions) => ({
+            ...sessions,
+            get: (id) => {
+              expect(id).toBe(providerSessionId);
+              return Effect.succeedSome(runtime);
+            },
+          })),
+        ),
       ),
-      Layer.provide(ServerSettings.layerTest()),
-      Layer.provide(layerReceiptsTest),
+      Layer.provide(makeLayer()),
     );
 
     yield* Effect.gen(function* () {

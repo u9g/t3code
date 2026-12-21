@@ -48,7 +48,7 @@ import {
   type ClaudeCloudRepositoryChoiceRequest,
 } from "../../provider/claudeCloud/ClaudeCloudRepositoryChoice.ts";
 import * as VcsProcess from "../../vcs/VcsProcess.ts";
-import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
+import * as ClaudeAdapter from "./ClaudeAdapter.ts";
 import * as ClaudeCloudQueryRunner from "./ClaudeCloudQueryRunner.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 
@@ -435,7 +435,7 @@ const allocateInput = (cwd: string | null, title?: string) => ({
   threadId: THREAD_ID,
   ...(title === undefined ? {} : { title }),
   modelSelection: OPUS_XHIGH,
-  runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+  runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
     runtimeMode: "full-access",
     interactionMode: "default",
     cwd,
@@ -477,8 +477,8 @@ const REBASE_MESSAGE = "rebase https://github.com/pnpm/pnpm/pull/14673";
 
 // The cloud runner creates each session for its thread, through allocateSessionIdFor.
 const allocate = (
-  runner: ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerShape,
-  input: ClaudeAdapterV2.ClaudeAgentSdkSessionAllocateInput,
+  runner: ClaudeAdapter.ClaudeAgentSdkQueryRunnerShape,
+  input: ClaudeAdapter.ClaudeAgentSdkSessionAllocateInput,
 ) =>
   runner.allocateSessionIdFor?.(input) ??
   Effect.die("The cloud runner must create sessions for their thread.");
@@ -489,10 +489,10 @@ const openInput = (
     readonly permissionMode?: PermissionMode;
     readonly canUseTool?: CanUseTool;
   } = {},
-): ClaudeAdapterV2.ClaudeAgentSdkQueryOpenInput => ({
+): ClaudeAdapter.ClaudeAgentSdkQueryOpenInput => ({
   threadId: THREAD_ID,
   providerSessionId: PROVIDER_SESSION_ID,
-  options: ClaudeAdapterV2.makeClaudeQueryOptions({
+  options: ClaudeAdapter.makeClaudeQueryOptions({
     modelSelection: OPUS_XHIGH,
     nativeThreadId: SESSION_ID,
     resume: options.resume ?? true,
@@ -507,7 +507,7 @@ const controlNames = (query: FakeQuery | undefined) =>
   query?.controls.map((control) => control.method) ?? [];
 
 /** Consumes a session's messages in the background, as the adapter does. */
-const consume = (session: ClaudeAdapterV2.ClaudeAgentSdkQuerySession) =>
+const consume = (session: ClaudeAdapter.ClaudeAgentSdkQuerySession) =>
   Effect.gen(function* () {
     const received: Array<SDKMessage> = [];
     const waiters: Array<() => void> = [];
@@ -564,7 +564,7 @@ it.layer(layer)("ClaudeCloudQueryRunner", (it) => {
 
         yield* allocate(runner, {
           ...allocateInput(cwd),
-          runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy.make({
             runtimeMode: "full-access",
             interactionMode: "plan",
             cwd,
@@ -1116,7 +1116,7 @@ it.layer(layer)("ClaudeCloudQueryRunner", (it) => {
     ] satisfies ReadonlyArray<{
       readonly case: string;
       readonly session: Partial<ClaudeCloudSession>;
-      readonly reason: ClaudeAdapterV2.ClaudeCloudFailureReason;
+      readonly reason: ClaudeAdapter.ClaudeCloudFailureReason;
     }>)("fails a new session's stream for $case", ({ session, reason }) =>
       Effect.gen(function* () {
         const { consumer } = yield* openCreated(() => cloudSession({ ...BOOTING, ...session }));
@@ -1890,6 +1890,7 @@ it.layer(layer)("ClaudeCloudQueryRunner", (it) => {
           sessionId: SESSION_ID,
           agentId: "agent-1",
           dir: null,
+          environment: {},
           threadId: THREAD_ID,
           providerSessionId: PROVIDER_SESSION_ID,
         });

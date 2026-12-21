@@ -18,19 +18,19 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import packageJson from "../package.json" with { type: "json" };
-import { ClaudeAgentSdkQueryRunner } from "../src/orchestration-v2/Adapters/ClaudeAdapterV2.ts";
+import { ClaudeAgentSdkQueryRunner } from "../src/orchestration-v2/Adapters/ClaudeAdapter.ts";
 import {
   CLAUDE_AGENT_SDK_REPLAY_PROTOCOL,
   CLAUDE_CLOUD_PROVIDER,
   ClaudeCloudOrchestratorReplayHarness,
   layerClaudeCloudProviderAdapterRegistry,
   recordClaudeAgentSdkQueryRunner,
-} from "../src/orchestration-v2/Adapters/ClaudeAdapterV2.testkit.ts";
+} from "../src/orchestration-v2/Adapters/ClaudeAdapter.testkit.ts";
 import { makeClaudeCloudQueryRunner } from "../src/orchestration-v2/Adapters/ClaudeCloudQueryRunner.ts";
-import { provideDeterministicTestRuntime } from "../src/orchestration-v2/testkit/DeterministicRuntime.ts";
-import { ORCHESTRATOR_REPLAY_FIXTURES } from "../src/orchestration-v2/testkit/fixtures/index.ts";
-import { materializeFixtureInput } from "../src/orchestration-v2/testkit/fixtures/shared.ts";
-import { runOrchestratorV2ProviderReplayScenario } from "../src/orchestration-v2/testkit/ProviderReplayHarness.ts";
+import { provideDeterministicTestRuntime } from "../testkit/DeterministicRuntime.ts";
+import { ORCHESTRATOR_REPLAY_FIXTURES } from "../testkit/fixtures/index.ts";
+import { materializeFixtureInput } from "../testkit/fixtures/shared.ts";
+import { runOrchestratorV2ProviderReplayScenario } from "../testkit/ProviderReplayHarness.ts";
 import * as ClaudeCloudApi from "../src/provider/claudeCloud/ClaudeCloudApi.ts";
 import { resolveClaudeCloudLoginLocation } from "../src/provider/claudeCloud/ClaudeCloudCredentials.ts";
 import { makeRefreshingClaudeCloudLogin } from "../src/provider/claudeCloud/ClaudeCloudLoginRefresh.ts";
@@ -235,8 +235,6 @@ const record = Effect.gen(function* () {
     driver: variant.driver,
     modelSelection: variant.modelSelection,
   }).pipe(Effect.provide(IdAllocator.layer));
-  const continuationOptions =
-    variant.runContinuationWorker === true ? { runContinuationWorker: true } : {};
 
   yield* Effect.gen(function* () {
     yield* followWallClock.pipe(Effect.forkScoped);
@@ -259,7 +257,6 @@ const record = Effect.gen(function* () {
             queryRunner: Layer.succeed(ClaudeAgentSdkQueryRunner, queryRunner),
           }),
       },
-      continuationOptions,
     );
   }).pipe(Effect.scoped, provideDeterministicTestRuntime);
 
@@ -313,7 +310,6 @@ const record = Effect.gen(function* () {
         runtimePolicyOverride: { ...variant.runtimePolicyOverride, cwd: replayWorkspace },
       },
       ClaudeCloudOrchestratorReplayHarness,
-      continuationOptions,
     );
     variant.assertOutput(result, replayed);
   }).pipe(Effect.scoped, provideDeterministicTestRuntime);

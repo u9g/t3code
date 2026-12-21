@@ -1157,7 +1157,7 @@ const readMcpConfigFlag = Effect.fn("cli.thread.readMcpConfigFlag")(function* (v
     .readFileString(file)
     .pipe(
       Effect.mapError(
-        () => new ThreadUsageError({ detail: `--mcp-config: could not read ${file}.` }),
+        (cause) => new ThreadUsageError({ detail: `--mcp-config: could not read ${file}.`, cause }),
       ),
     );
   return yield* threadMcpServersFromConfig(text);

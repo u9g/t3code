@@ -601,8 +601,8 @@ export function makeScanFileDecoder(
     // Fork caches before upstream's snapshot/change journal lack its baseId.
     const hasGenerationTiming =
       version >= 22 || ((version === 19 || version === 20) && root.baseId === undefined);
-    // Upstream used slot 14 for Grok model calls. The fork used it for prompts.
-    const upstreamGrokCalls = provider === "grok" && version >= 18 && version <= 21;
+    // Upstream v22 still used slot 14 for Grok model calls. The fork used slot 16.
+    const upstreamGrokCalls = provider === "grok" && version >= 18 && version <= 22;
 
     const supportsUnresolvedTier = version >= 7;
     for (let i = 0; i < rows.length; i++) {
@@ -790,7 +790,7 @@ export function makeScanFileDecoder(
     const legacy =
       // Copilot used to skip compactions and saved no session state.
       (entry.p === "githubCopilot" && entry.cs == null) ||
-      (version < 22 &&
+      (version < USAGE_SCAN_CACHE_VERSION &&
         (entry.p === "claude" ||
           entry.p === "codex" ||
           entry.p === "pi" ||

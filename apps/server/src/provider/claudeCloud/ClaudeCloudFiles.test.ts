@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Effect's symlink has no type argument, and Windows needs a junction to link without elevation.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Windows needs a junction, and Effect's symlink takes no type argument.
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -18,6 +18,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import { TestClock } from "effect/testing";
 
 import * as ServerConfig from "../../config.ts";
@@ -298,6 +299,48 @@ describe("sweepClaudeCloudFiles", () => {
 });
 
 describe("removeClaudeCloudThreadFiles", () => {
+  it.effect("ignores ids that cannot name a thread folder", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const config = yield* ServerConfig.ServerConfig;
+      const path = yield* Path.Path;
+      const kept = yield* saveSentFile("thread:kept");
+      const settings = path.join(config.stateDir, "settings.json");
+      yield* fileSystem.writeFileString(settings, "{}");
+
+      for (const threadId of [".", ".."]) {
+        yield* removeClaudeCloudThreadFiles(threadId);
+      }
+
+      assert.equal(yield* fileSystem.readFileString(kept), "bytes");
+      assert.equal(yield* fileSystem.readFileString(settings), "{}");
+    }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect("reports a removal it could not make", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const file = yield* saveSentFile("thread:busy");
+      const busy = PlatformError.systemError({
+        _tag: "Busy",
+        module: "FileSystem",
+        method: "remove",
+        pathOrDescriptor: file,
+        description: "A player has the video open.",
+      });
+      const failure = yield* removeClaudeCloudThreadFiles("thread:busy").pipe(
+        Effect.provideService(FileSystem.FileSystem, {
+          ...fileSystem,
+          remove: () => Effect.fail(busy),
+        }),
+        Effect.flip,
+      );
+
+      assert.equal(failure, busy);
+      assert.isTrue(yield* fileSystem.exists(file));
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.effect("keeps a deleted thread's files while a live fork shows them", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

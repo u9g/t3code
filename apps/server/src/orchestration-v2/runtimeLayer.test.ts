@@ -86,6 +86,10 @@ import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.t
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpSessionRegistryTestkit from "../mcp/McpSessionRegistry.testkit.ts";
 import * as ModelManifest from "../provider/ModelManifest.ts";
+import {
+  claudeCloudFilesDir,
+  claudeCloudThreadFolder,
+} from "../provider/claudeCloud/ClaudeCloudFiles.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
@@ -562,6 +566,34 @@ const layerProjectDeletionTest = Layer.mergeAll(
 );
 
 it.layer(layerProjectDeletionTest)("project deletion during thread commands", (it) => {
+  it.effect("cleanupProviderFiles removes only the deleted thread's downloads", () =>
+    Effect.gen(function* () {
+      const cleanup = yield* ResourceCleanupService.ResourceCleanupService;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* claudeCloudFilesDir;
+      const deleted = "thread:cloud-deleted";
+      const kept = "thread:cloud-kept";
+      const deletedFolder = path.join(root, claudeCloudThreadFolder(deleted)!);
+      const keptFolder = path.join(root, claudeCloudThreadFolder(kept)!);
+      const fileId = "d56e0bb8-4d97-4899-9e40-56adcab71b5c";
+      for (const folder of [deletedFolder, keptFolder]) {
+        const directory = path.join(folder, fileId);
+        yield* fileSystem.makeDirectory(directory, { recursive: true });
+        yield* fileSystem.writeFileString(path.join(directory, "clip.mp4"), "video bytes");
+      }
+
+      yield* cleanup.cleanupProviderFiles(deleted);
+      yield* cleanup.cleanupProviderFiles(deleted);
+
+      assert.isFalse(yield* fileSystem.exists(deletedFolder));
+      assert.equal(
+        yield* fileSystem.readFileString(path.join(keptFolder, fileId, "clip.mp4")),
+        "video bytes",
+      );
+    }),
+  );
+
   it.effect(
     "cleanupAttachments removes attachment files, extracted sidecars, and orphaned sidecars",
     () =>

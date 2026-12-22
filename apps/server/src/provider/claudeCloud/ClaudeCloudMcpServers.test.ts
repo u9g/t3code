@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the SDK takes a Node HTTP handler and generates its own session IDs.
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 

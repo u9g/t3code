@@ -3552,7 +3552,9 @@ const layerWsRpc = (
               ["turnItems"],
               { turnItemTypes: ["dynamic_tool"] },
             );
-            const instance = yield* providerInstances.getInstance(records.thread.providerInstanceId);
+            const instance = yield* providerInstances.getInstance(
+              records.thread.providerInstanceId,
+            );
             const saveSentFile = instance?.orchestrationAdapter.saveSentFile;
             if (saveSentFile === undefined) return null;
             for (const item of records.turnItems.toReversed()) {

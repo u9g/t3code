@@ -8,6 +8,7 @@ import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestratio
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import { DEFAULT_MODEL_BY_PROVIDER } from "@t3tools/contracts/model";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -1204,11 +1205,22 @@ it.effect("a launch with MCP servers starts only on a provider that gives them t
           Effect.map((results) => results.at(-1)?.result),
         );
 
+      const cloud = ProviderInstanceId.make("claudeCloud");
       yield* launch({
-        instanceId: ProviderInstanceId.make("claudeCloud"),
+        instanceId: cloud,
         model: "claude-opus-5-5",
       });
-      expect(launched.map((entry) => entry.mcpServers)).toEqual([mcpServers]);
+      yield* call("t3_thread_launch", {
+        title: "Fix",
+        projectId,
+        providerInstanceId: cloud,
+        mcpServers,
+      });
+      expect(launched.map((entry) => entry.mcpServers)).toEqual([mcpServers, mcpServers]);
+      expect(launched[1]?.modelSelection).toEqual({
+        instanceId: cloud,
+        model: DEFAULT_MODEL_BY_PROVIDER[ProviderDriverKind.make("claudeAgent")],
+      });
 
       expect(
         yield* launch({ instanceId: ProviderInstanceId.make("empty"), model: "model" }),
@@ -1220,7 +1232,7 @@ it.effect("a launch with MCP servers starts only on a provider that gives them t
       expect(
         yield* launch({ instanceId: ProviderInstanceId.make("missing"), model: "model" }),
       ).toMatchObject({ code: "invalid_request" });
-      expect(launched).toHaveLength(1);
+      expect(launched).toHaveLength(2);
 
       const limited = yield* clientLaunchHarness({
         runtimeModeCeiling: "auto-accept-edits",
@@ -1230,11 +1242,11 @@ it.effect("a launch with MCP servers starts only on a provider that gives them t
       const refused = yield* limited.call("t3_thread_launch", {
         title: "Fix",
         projectId,
-        modelSelection: { instanceId: ProviderInstanceId.make("claudeCloud"), model: "m" },
+        modelSelection: { instanceId: cloud, model: "m" },
         mcpServers,
       });
       expect(refused.at(-1)?.result).toMatchObject({ code: "capability_denied" });
-      expect(launched).toHaveLength(1);
+      expect(launched).toHaveLength(2);
     }),
   ),
 );

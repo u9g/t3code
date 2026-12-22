@@ -14,6 +14,17 @@ import {
 const decodeSettings = Schema.decodeSync(ClaudeCloudSettings);
 const enabled = decodeSettings({ enabled: true });
 
+const currentModel = {
+  model: {
+    slug: "claude-current",
+    name: "Claude Current",
+    isCustom: false,
+    capabilities: { optionDescriptors: [] },
+  },
+  runtime: {},
+  compatibility: {},
+} satisfies ClaudeCatalogModel;
+
 const login = {
   accessToken: Redacted.make("sk-ant-oat-test"),
   expiresAt: null,
@@ -51,46 +62,32 @@ describe("checkClaudeCloudProviderStatus", () => {
 
   it.effect("offers the Claude models a cloud session can run, plus custom models", () =>
     Effect.gen(function* () {
-      const snapshot = yield* check(
+      const snapshot = yield* checkClaudeCloudProviderStatus(
         decodeSettings({ enabled: true, customModels: ["claude-custom"] }),
+        { models: [currentModel] },
         Effect.succeed(login),
       );
       expect(snapshot.models.map((model) => model.slug).toSorted()).toEqual([
+        "claude-current",
         "claude-custom",
-        "claude-fable-5-2",
-        "claude-haiku-5-5",
-        "claude-opus-5-5",
-        "claude-sonnet-5-5",
       ]);
-      const opus = snapshot.models.find((model) => model.slug === "claude-opus-5-5");
-      const catalogOpus = BUNDLED_CLAUDE_MODEL_CATALOG.models.find(
-        (entry) => entry.model.slug === "claude-opus-5-5",
-      )?.model;
-      expect(opus?.capabilities).toEqual(catalogOpus?.capabilities);
+      const model = snapshot.models.find((option) => option.slug === currentModel.model.slug);
+      expect(model?.capabilities).toEqual(currentModel.model.capabilities);
     }),
   );
 
   it.effect("offers a newly released Claude model and drops one the catalog retires", () =>
     Effect.gen(function* () {
       const released = {
+        ...currentModel,
         model: {
-          slug: "claude-opus-6",
-          name: "Claude Opus 6",
-          isCustom: false,
-          capabilities: { optionDescriptors: [] },
+          ...currentModel.model,
+          slug: "claude-new",
+          name: "Claude New",
         },
-        runtime: {},
-        compatibility: {},
-      } satisfies ClaudeCatalogModel;
+      };
       const catalog = {
-        models: [
-          released,
-          ...BUNDLED_CLAUDE_MODEL_CATALOG.models.map((entry) =>
-            entry.model.slug === "claude-haiku-5-5"
-              ? { ...entry, model: { ...entry.model, isLegacy: true } }
-              : entry,
-          ),
-        ],
+        models: [released, { ...currentModel, model: { ...currentModel.model, isLegacy: true } }],
       };
       const snapshot = yield* checkClaudeCloudProviderStatus(
         enabled,
@@ -98,8 +95,7 @@ describe("checkClaudeCloudProviderStatus", () => {
         Effect.succeed(login),
       );
       const slugs = snapshot.models.map((model) => model.slug);
-      expect(slugs).toContain("claude-opus-6");
-      expect(slugs).not.toContain("claude-haiku-5-5");
+      expect(slugs).toEqual([released.model.slug]);
     }),
   );
 

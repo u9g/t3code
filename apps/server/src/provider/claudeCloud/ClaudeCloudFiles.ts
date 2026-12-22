@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off - Effect's FileSystem has no lstat, and its stat follows links.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's FileSystem has no lstat, and its stat follows links.
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";

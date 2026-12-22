@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - The test holds a real listener so the bind fails as it does in production.
+// oxlint-disable effecttsgo/node-builtin-import -- the test holds a real listener so the bind fails as it does in production.
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 

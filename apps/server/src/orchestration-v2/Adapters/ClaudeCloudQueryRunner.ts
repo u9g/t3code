@@ -1356,6 +1356,8 @@ export const makeClaudeCloudQueryRunner = Effect.fn("makeClaudeCloudQueryRunner"
             }),
           ),
         ),
+      // Detaching the query leaves the cloud session and its servers running.
+      hasListeningServer: Effect.succeed(false),
       mcpServerStatus: control("mcpServerStatus", (query) => query.mcpServerStatus()),
       mcpAuthenticate: (server) =>
         control("mcpAuthenticate", (query) =>

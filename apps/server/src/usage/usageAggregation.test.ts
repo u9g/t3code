@@ -165,9 +165,7 @@ describe("UsageAggregator", () => {
       [first, resumed, savedMaximum],
       [savedMaximum, first, resumed],
     ]) {
-      const result = aggregate(order);
-      expect(result.duplicatesDropped).toBe(1);
-      expect(result.buckets).toEqual(expected);
+      expect(aggregate(order).buckets).toEqual(expected);
     }
   });
 

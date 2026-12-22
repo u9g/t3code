@@ -229,6 +229,7 @@ describe.each(["local"] as const)("ClaudeAdapter %s thread MCP servers", (transp
                 applyFlagSettings: () => Effect.void,
                 setPermissionMode: () => Effect.void,
                 backgroundTasks: () => Effect.succeed(false),
+                hasListeningServer: Effect.succeed(false),
                 stopTask: () => Effect.void,
                 mcpServerStatus: Effect.die("unused mcpServerStatus"),
                 readMcpResource: () => Effect.die("unused readMcpResource"),

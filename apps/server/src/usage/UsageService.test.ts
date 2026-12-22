@@ -3345,6 +3345,21 @@ describe("UsageService", () => {
         const widened = yield* UsageService.make;
         assert.deepStrictEqual((yield* widened.readSummary(HOURLY)).buckets, pruned.buckets);
         yield* widened.awaitPersisted;
+        yield* Effect.promise(async () => {
+          const legacyPath = NodePath.join(stateDir, "usage-scan-cache-v22.json");
+          for (const suffix of ["", ".changes"]) {
+            const file = `${cachePath}${suffix}`;
+            const saved = decodeUnknownJsonString(await NodeFSP.readFile(file, "utf8")) as object;
+            await NodeFSP.writeFile(
+              `${legacyPath}${suffix}`,
+              encodeUnknownJsonString({ ...saved, version: 22 }),
+            );
+            await NodeFSP.rm(file);
+          }
+        });
+        const upgraded = yield* UsageService.make;
+        assert.deepStrictEqual((yield* upgraded.readSummary(HOURLY)).buckets, pruned.buckets);
+        yield* upgraded.awaitPersisted;
       }).pipe(
         Effect.scoped,
         Effect.provide(layerService({ prefix: "usage-delta-order", home, settings })),

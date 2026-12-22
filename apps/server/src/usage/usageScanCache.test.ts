@@ -389,6 +389,8 @@ describe("scan cache round trip", () => {
   it.each([
     { version: 18, slots: [8], preserved: { modelCalls: 8 } },
     { version: 19, slots: [null, 1200], preserved: { generationMs: 1200 } },
+    { version: 22, slots: [8], preserved: { modelCalls: 8 } },
+    { version: 22, slots: [null, 1200, 8], preserved: { generationMs: 1200, modelCalls: 8 } },
   ])(
     "migrates v$version Grok usage and marks the transcript for a re-read",
     ({ version, slots, preserved }) => {

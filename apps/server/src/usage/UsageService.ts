@@ -1178,26 +1178,37 @@ export const make = Effect.gen(function* () {
           continue;
         }
         const legacy = decodeSnapshot(legacyDocument, pool);
-        for (const [path, entry] of legacy.files) {
-          if (decoded.has(path)) continue;
-          decoded.set(path, entry);
-          cacheDirty = true;
-        }
+        let legacyFiles = legacy.files;
+        let changedPaths: ReadonlyMap<string, CachedFile> | undefined;
         const changes =
           legacy.id === undefined ? null : yield* readDocument(`${legacyPath}.changes`);
         if (changes === "unreadable") {
           unmergedLegacyPaths.add(legacyPath);
         } else if (changes !== null) {
           const patch = decodeSnapshot(changes, pool);
-          if (patch.id === legacy.id) {
-            for (const [path, entry] of patch.files) {
-              // An entry scanned again since the legacy snapshot is newer than the changes file.
-              const loaded = decoded.get(path);
-              if (loaded === undefined || loaded.mtimeMs === legacy.files.get(path)?.mtimeMs) {
-                decoded.set(path, entry);
-              }
+          if (legacy.id !== undefined && patch.id === legacy.id) {
+            const overlaid = new Map(legacy.files);
+            for (const [path, entry] of patch.files) overlaid.set(path, entry);
+            const legacyBase = scanCacheBase(legacy.id, legacy.files, legacy.paths);
+            const restored = legacyBase.restoreOrder(overlaid, patch);
+            if (restored === undefined) {
+              unmergedLegacyPaths.add(legacyPath);
+            } else {
+              legacyFiles = restored;
+              changedPaths = patch.files;
+              legacyDocument = changes;
+              cacheDirty = true;
             }
-            legacyDocument = changes;
+          }
+        }
+        for (const [path, entry] of legacyFiles) {
+          const loaded = decoded.get(path);
+          // An entry scanned again since the legacy snapshot is newer than the changes file.
+          if (
+            loaded === undefined ||
+            (changedPaths?.has(path) && loaded.mtimeMs === legacy.files.get(path)?.mtimeMs)
+          ) {
+            decoded.set(path, entry);
             cacheDirty = true;
           }
         }

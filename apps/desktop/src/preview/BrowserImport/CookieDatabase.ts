@@ -24,6 +24,9 @@ export interface CookieReadResult {
   readonly undecryptableHosts: ReadonlyArray<string>;
 }
 
+export const cookieKey = (domain: string, name: string, path: string) =>
+  JSON.stringify([domain, name, path]);
+
 export const cookieScope = (
   host: string,
   path: string,

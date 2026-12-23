@@ -19,7 +19,7 @@ import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import * as ElectronApp from "../../electron/ElectronApp.ts";
 import * as BrowserSession from "../BrowserSession.ts";
 import * as BrowserImport from "./BrowserImport.ts";
-import { cookieScope, type ImportedCookie } from "./CookieDatabase.ts";
+import { cookieKey, cookieScope, type ImportedCookie } from "./CookieDatabase.ts";
 
 /** A browser profile whose cookies keep flowing into a T3 Code profile after it was imported. */
 const CookieSyncBinding = Schema.Struct({
@@ -49,9 +49,6 @@ const SETTLE = Duration.seconds(2);
 const FALLBACK_INTERVAL = Duration.minutes(10);
 // Between attempts while the source cannot be read or watched (a running Firefox, a missing profile).
 const RETRY_INTERVAL = Duration.minutes(1);
-
-const cookieKey = (domain: string, name: string, path: string) =>
-  JSON.stringify([domain, name, path]);
 
 const importedKey = (cookie: ImportedCookie) =>
   cookieKey(cookie.domain ?? new URL(cookie.url).hostname, cookie.name, cookie.path);
@@ -211,6 +208,7 @@ export const make = Effect.gen(function* BrowserCookieSyncMake() {
       );
 
       yield* app.whenReady;
+      // oxlint-disable-next-line t3code/no-unbounded-retry -- wait for the source to become available until the binding is stopped. A paused import exits successfully.
       const databasePath = yield* syncOnce.pipe(Effect.retry(Schedule.spaced(RETRY_INTERVAL)));
       const databaseName = path.basename(databasePath);
       // Watch the directory: the database and its journal change there, and a replaced file keeps it.

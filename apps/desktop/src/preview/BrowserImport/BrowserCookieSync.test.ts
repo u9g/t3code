@@ -59,6 +59,20 @@ describe("planCookieSync", () => {
     assert.deepEqual(plan.remove, [{ url: "https://claude.ai/", name: "sessionKey" }]);
   });
 
+  it("preserves unreadable sessions until the source actually drops them", () => {
+    const first = planCookieSync([imported()], [], new Set(), NOW);
+    const partial = planCookieSync(
+      [imported({ name: "other" })],
+      [current()],
+      first.keys,
+      NOW,
+      first.keys,
+    );
+    assert.deepEqual(partial.remove, []);
+    const dropped = planCookieSync([], [current()], partial.keys, NOW);
+    assert.deepEqual(dropped.remove, [{ url: "https://claude.ai/", name: "sessionKey" }]);
+  });
+
   it("matches host-only cookies to the target's undotted domain", () => {
     const plan = planCookieSync(
       [imported({ domain: undefined, name: "_dd_s" })],

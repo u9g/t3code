@@ -29,15 +29,19 @@ const encodeImportSource = Schema.encodeSync(BrowserImportSource);
 const decodeDesktopImportInput = Schema.decodeUnknownSync(DesktopPreviewImportCookiesInputSchema);
 const chromiumKeychainSecret = "fixture-chromium-keychain-secret";
 
+const keychainRead = vi.hoisted(() => vi.fn());
+
 vi.mock("@napi-rs/keyring", () => ({
   AsyncEntry: class {
     readonly getPassword: () => Promise<string | undefined>;
 
     constructor(service: string, account: string) {
-      this.getPassword = async () =>
-        service === "Chromium Safe Storage" && account === "Chromium"
+      this.getPassword = async () => {
+        keychainRead();
+        return service === "Chromium Safe Storage" && account === "Chromium"
           ? chromiumKeychainSecret
           : undefined;
+      };
     }
   },
 }));
@@ -175,6 +179,11 @@ describe("BrowserImport.importCookies", () => {
           sourceProfileDirectory: listed.profiles[0]?.directory,
           targetProfileId: "default",
         });
+        if (platform === "darwin") {
+          keychainRead.mockClear();
+          assert.isUndefined(yield* importer.readCookiesForSync(input));
+          assert.equal(keychainRead.mock.calls.length, 0);
+        }
         assert.deepEqual(
           yield* importer.importCookies({
             input,
@@ -200,6 +209,16 @@ describe("BrowserImport.importCookies", () => {
           },
         ]);
         assert.isTrue(flushed);
+        const synced = yield* importer.readCookiesForSync(input);
+        assert.equal(synced?.read.cookies.length, 1);
+
+        if (platform === "darwin") {
+          using database = new NodeSqlite.DatabaseSync(`${root}/${directory}/${cookiePath}`);
+          database.exec("update cookies set encrypted_value = x'76313000'");
+          assert.isUndefined(yield* importer.readCookiesForSync(input));
+          assert.isUndefined(yield* importer.readCookiesForSync(input));
+          assert.equal(keychainRead.mock.calls.length, 1);
+        }
       }).pipe(
         Effect.provideService(LinuxBrowserSecretPath, undefined),
         Effect.provide([NodeServices.layer, NodeCrypto.layerKdf, NodeCrypto.layerCipher]),

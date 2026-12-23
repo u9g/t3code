@@ -69,6 +69,7 @@ export function planCookieSync(
   current: ReadonlyArray<Cookie>,
   previous: ReadonlySet<string>,
   nowSeconds: number,
+  unreadableKeys?: ReadonlySet<string>,
 ): {
   readonly set: ReadonlyArray<ImportedCookie>;
   readonly remove: ReadonlyArray<{ readonly url: string; readonly name: string }>;
@@ -79,6 +80,12 @@ export function planCookieSync(
   );
   const currentByKey = new Map(current.map((cookie) => [currentKey(cookie), cookie]));
   const keys = new Set(live.map(importedKey));
+  // A failed read is not a deletion. Track only cookies this binding previously synced.
+  if (unreadableKeys) {
+    for (const key of unreadableKeys) {
+      if (previous.has(key)) keys.add(key);
+    }
+  }
   const set = live.filter((cookie) => {
     const existing = currentByKey.get(importedKey(cookie));
     return (
@@ -164,7 +171,9 @@ export const make = Effect.gen(function* BrowserCookieSyncMake() {
     function* (binding: CookieSyncBinding) {
       let previous: ReadonlySet<string> = new Set();
       const syncOnce = Effect.gen(function* () {
-        const { databasePath, read } = yield* browserImport.readCookies(binding);
+        const source = yield* browserImport.readCookiesForSync(binding);
+        if (!source) return;
+        const { databasePath, read } = source;
         const session = yield* browserSession.getSession(
           binding.scope,
           binding.persistent,
@@ -175,7 +184,13 @@ export const make = Effect.gen(function* BrowserCookieSyncMake() {
           catch: (cause) => new BrowserCookieSyncError({ operation: "read", cause }),
         });
         const now = yield* Clock.currentTimeMillis;
-        const plan = planCookieSync(read.cookies, current, previous, now / 1000);
+        const plan = planCookieSync(
+          read.cookies,
+          current,
+          previous,
+          now / 1000,
+          read.unreadableKeys,
+        );
         const written = yield* BrowserImport.writeCookies(session, {
           cookies: plan.set,
           undecryptable: 0,
@@ -210,6 +225,7 @@ export const make = Effect.gen(function* BrowserCookieSyncMake() {
       yield* app.whenReady;
       // oxlint-disable-next-line t3code/no-unbounded-retry -- wait for the source to become available until the binding is stopped. A paused import exits successfully.
       const databasePath = yield* syncOnce.pipe(Effect.retry(Schedule.spaced(RETRY_INTERVAL)));
+      if (databasePath === undefined) return;
       const databaseName = path.basename(databasePath);
       // Watch the directory: the database and its journal change there, and a replaced file keeps it.
       const changes = fileSystem.watch(path.dirname(databasePath)).pipe(
@@ -218,7 +234,11 @@ export const make = Effect.gen(function* BrowserCookieSyncMake() {
       );
       yield* Stream.merge(changes, Stream.tick(FALLBACK_INTERVAL)).pipe(
         Stream.debounce(SETTLE),
-        Stream.runForEach(() => syncOnce.pipe(Effect.ignore)),
+        Stream.runForEachWhile(() =>
+          syncOnce.pipe(
+            Effect.match({ onFailure: () => true, onSuccess: (path) => path !== undefined }),
+          ),
+        ),
       );
     },
     (effect, binding) =>

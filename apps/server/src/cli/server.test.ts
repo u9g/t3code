@@ -3,7 +3,7 @@ import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import { SERVER_EXIT_CODE_PORT_IN_USE } from "@t3tools/contracts";
+import { SERVER_EXIT_CODE_PORT_IN_USE } from "@t3tools/contracts/desktopBootstrap";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

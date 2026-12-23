@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { cloneElement, useState, type ReactElement, type Ref } from "react";
 
 import { cn } from "~/lib/utils";

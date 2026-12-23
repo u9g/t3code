@@ -1,4 +1,4 @@
-import type { GitHubLinkPreview } from "@t3tools/contracts";
+import type { GitHubLinkPreview } from "@t3tools/contracts/pullRequest";
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildPullRequestStackMap, pullRequestStackMapUrls } from "./pullRequestStackMap.logic";

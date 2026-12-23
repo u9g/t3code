@@ -1,5 +1,6 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- These fixtures supply deterministic REST and pull request summaries for link previews.
 import { assert, it } from "@effect/vitest";
-import type { GitHubLinkPreview } from "@t3tools/contracts";
+import type { GitHubLinkPreview } from "@t3tools/contracts/pullRequest";
 import * as GitHubPullRequestApi from "./GitHubPullRequestApi.ts";
 import * as GitHubRest from "./GitHubRest.ts";
 import * as Effect from "effect/Effect";

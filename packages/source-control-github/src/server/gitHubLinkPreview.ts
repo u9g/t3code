@@ -1,4 +1,4 @@
-import type { GitHubLinkPreview, PullRequestActor } from "@t3tools/contracts";
+import type { GitHubLinkPreview, PullRequestActor } from "@t3tools/contracts/pullRequest";
 import * as GitHubPullRequestApi from "./GitHubPullRequestApi.ts";
 import * as GitHubRest from "./GitHubRest.ts";
 import * as Effect from "effect/Effect";

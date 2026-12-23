@@ -133,11 +133,11 @@ export class BrowserImport extends Context.Service<
       readonly persistent: boolean;
       readonly namespace?: BrowserSession.BrowserSessionPartitionNamespace;
     }) => Effect.Effect<BrowserImportResult, BrowserImportFailedError | BrowserImportPolicyError>;
-    /** Reads a source profile's cookies, and the database they came from, without writing them anywhere. */
-    readonly readCookies: (
+    /** Undefined pauses this binding until the user imports again. */
+    readonly readCookiesForSync: (
       input: BrowserImportSourceInput,
     ) => Effect.Effect<
-      { readonly databasePath: string; readonly read: CookieReadResult },
+      { readonly databasePath: string; readonly read: CookieReadResult } | undefined,
       BrowserImportFailedError | BrowserImportPolicyError
     >;
   }
@@ -251,6 +251,7 @@ export const make = Effect.gen(function* BrowserImportMake() {
 
   const readCookies = Effect.fn("BrowserImport.readCookies")(function* (
     input: BrowserImportSourceInput,
+    mode: "import" | "sync",
   ) {
     yield* checkBrowserImportPolicy(managedPolicy.read);
     const definition = BROWSER_IMPORT_SOURCES.find((candidate) => candidate.id === input.sourceId);
@@ -268,7 +269,7 @@ export const make = Effect.gen(function* BrowserImportMake() {
       return yield* new BrowserImportFailedError({ sourceId: definition.id, reason: blocked });
     }
 
-    if (platform === "darwin" && definition.engine === "chromium") {
+    if (mode === "import" && platform === "darwin" && definition.engine === "chromium") {
       // macOS attributes Keychain prompts and ACL grants to the executable, which differs in dev and packaged builds.
       yield* Effect.logInfo("Reading browser cookie key from the keychain", {
         sourceId: definition.id,
@@ -331,6 +332,7 @@ export const make = Effect.gen(function* BrowserImportMake() {
                 platform,
               },
               chromiumKeys,
+              mode,
             );
 
     const result = yield* read.pipe(
@@ -360,7 +362,7 @@ export const make = Effect.gen(function* BrowserImportMake() {
     readonly persistent: boolean;
     readonly namespace?: BrowserSession.BrowserSessionPartitionNamespace;
   }) {
-    const { read } = yield* readCookies(input.input);
+    const { read } = yield* readCookies(input.input, "import");
     const session = yield* browserSession
       .getSession(input.scope, input.persistent, input.namespace)
       .pipe(
@@ -378,7 +380,22 @@ export const make = Effect.gen(function* BrowserImportMake() {
     return yield* writeCookies(session, read);
   });
 
-  return BrowserImport.of({ listSources, importCookies, readCookies });
+  return BrowserImport.of({
+    listSources,
+    importCookies,
+    readCookiesForSync: Effect.fn("BrowserImport.readCookiesForSync")(
+      (input: BrowserImportSourceInput) =>
+        readCookies(input, "sync").pipe(
+          Effect.catchIf(
+            (error) =>
+              platform === "darwin" &&
+              error._tag === "BrowserImportFailedError" &&
+              error.reason === "needsKeychainApproval",
+            () => Effect.undefined,
+          ),
+        ),
+    ),
+  });
 });
 
 export const layer = Layer.effect(BrowserImport, make);

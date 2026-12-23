@@ -20,6 +20,7 @@ import {
 } from "./ChromiumKeys.ts";
 import {
   bareHost,
+  cookieKey,
   cookieScope,
   snapshotCookieDatabase,
   type CookieReadResult,
@@ -203,6 +204,7 @@ export const readChromiumCookieDatabase = Effect.fn("ChromiumCookies.readChromiu
     const cookies: ImportedCookie[] = [];
     let undecryptable = 0;
     const undecryptableHosts = new Set<string>();
+    const unreadableKeys = new Set<string>();
     for (const row of result.rows) {
       if (row.top_frame_site_key !== "") {
         undecryptable += 1;
@@ -220,6 +222,7 @@ export const readChromiumCookieDatabase = Effect.fn("ChromiumCookies.readChromiu
               platform,
             );
       if (value === null) {
+        unreadableKeys.add(cookieKey(row.host_key, row.name, row.path));
         undecryptable += 1;
         undecryptableHosts.add(bareHost(row.host_key));
         continue;
@@ -253,6 +256,7 @@ export const readChromiumCookieDatabase = Effect.fn("ChromiumCookies.readChromiu
       cookies,
       undecryptable,
       undecryptableHosts: [...undecryptableHosts],
+      unreadableKeys,
     } satisfies CookieReadResult;
   },
 );
@@ -280,14 +284,23 @@ const keyCacheKey = (source: ChromiumCookieSource): string =>
 
 export const readChromiumCookies = Effect.fn("ChromiumCookies.readChromiumCookies")(function* (
   source: ChromiumCookieSource,
-  keyCache?: ChromiumKeyCache,
+  keyCache: ChromiumKeyCache,
+  mode: "import" | "sync",
 ): Effect.fn.Return<
   CookieReadResult,
   ChromiumCookieReadError,
   FileSystem.FileSystem | Path.Path | Scope.Scope | ChildProcessSpawner.ChildProcessSpawner
 > {
   const cacheKey = keyCacheKey(source);
-  const cached = keyCache?.get(cacheKey);
+  const cached = keyCache.get(cacheKey);
+  const cacheOnly = source.platform === "darwin" && mode === "sync";
+  const needsApproval = () =>
+    new ChromiumCookieReadError({
+      reason: "needsKeychainApproval",
+      cookieDatabasePath: source.cookieDatabasePath,
+    });
+  // Only an explicit import may open a macOS Keychain dialog.
+  if (cacheOnly && !cached) return yield* needsApproval();
   const resolveKeys: Effect.Effect<
     ChromiumKeyMaterial,
     ChromiumKeyError,
@@ -337,8 +350,12 @@ export const readChromiumCookies = Effect.fn("ChromiumCookies.readChromiumCookie
         }),
     ),
   );
-  // Nothing decrypting means the browser's key changed; read it from the keychain again next time.
-  if (read.cookies.length === 0 && read.undecryptable > 0) keyCache?.delete(cacheKey);
-  else keyCache?.set(cacheKey, keys);
+  if (read.cookies.length === 0 && read.unreadableKeys.size > 0) {
+    keyCache.delete(cacheKey);
+    // An unreadable snapshot must not remove the target's existing sessions.
+    if (cacheOnly) return yield* needsApproval();
+  } else {
+    keyCache.set(cacheKey, keys);
+  }
   return read;
 });

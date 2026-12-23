@@ -22,6 +22,7 @@ export interface CookieReadResult {
   readonly cookies: ReadonlyArray<ImportedCookie>;
   readonly undecryptable: number;
   readonly undecryptableHosts: ReadonlyArray<string>;
+  readonly unreadableKeys?: ReadonlySet<string>;
 }
 
 export const cookieKey = (domain: string, name: string, path: string) =>

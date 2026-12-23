@@ -1,10 +1,13 @@
-import { EnvironmentId, type GitHubLinkPreview } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { GitHubLinkPreview } from "@t3tools/contracts/pullRequest";
 import { expect, it, vi } from "vite-plus/test";
 
 const previews = vi.hoisted(() => new Map<string, unknown>());
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- Supply the link previews that the stack map renders.
 vi.mock(import("~/state/pullRequests"), async (original) => {
   const actual = await original();
-  const { AsyncResult, Atom } = await import("effect/reactivity");
+  const AsyncResult = await import("effect/reactivity/AsyncResult");
+  const Atom = await import("effect/reactivity/Atom");
   const atoms = new Map<string, unknown>();
   return {
     ...actual,

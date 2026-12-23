@@ -1,4 +1,5 @@
-import { BrowserImportSourceId, BrowserProfileId } from "@t3tools/contracts";
+import { BrowserImportSourceId } from "@t3tools/contracts/browserImport";
+import { BrowserProfileId } from "@t3tools/contracts/browserProfile";
 import { fromLenientJson } from "@t3tools/shared/schemaJson";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";

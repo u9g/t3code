@@ -1,4 +1,4 @@
-import type { GitHubLinkPreview } from "@t3tools/contracts";
+import type { GitHubLinkPreview } from "@t3tools/contracts/pullRequest";
 
 const PULL_REQUEST_URL = /^https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)\/?$/u;
 

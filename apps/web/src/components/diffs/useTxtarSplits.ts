@@ -16,20 +16,20 @@ type SplitState =
 // Splits outlive the view so reopening a diff, or a refresh that keeps a file, reuses them. Only
 // splits no mounted view shows are evicted, or a view showing more than the cap would reload forever.
 const MAX_CACHED_SPLITS = 64;
-const splitStates = new Map<string, SplitState>();
+let splitStates: ReadonlyMap<string, SplitState> = new Map();
 const shownKeys = new Map<object, ReadonlySet<string>>();
 const listeners = new Set<() => void>();
-let revision = 0;
 
 function setSplitState(key: string, state: SplitState) {
-  splitStates.delete(key);
-  splitStates.set(key, state);
-  for (const stale of splitStates.keys()) {
-    if (splitStates.size <= MAX_CACHED_SPLITS) break;
+  const next = new Map(splitStates);
+  next.delete(key);
+  next.set(key, state);
+  for (const stale of next.keys()) {
+    if (next.size <= MAX_CACHED_SPLITS) break;
     if ([...shownKeys.values()].some((keys) => keys.has(stale))) continue;
-    splitStates.delete(stale);
+    next.delete(stale);
   }
-  revision += 1;
+  splitStates = next;
   for (const listener of listeners) listener();
 }
 
@@ -38,7 +38,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-const getRevision = () => revision;
+const getSplitStates = () => splitStates;
 
 function splitKey(scope: string, ignoreWhitespace: boolean, file: FileDiffMetadata) {
   return `${scope}:${ignoreWhitespace ? "w" : ""}:${buildFileDiffRenderKey(file)}:${buildFileDiffContentVersion(file)}`;
@@ -72,7 +72,7 @@ export function useTxtarSplits({
   scope: string;
   ignoreWhitespace: boolean;
 }): { files: ReadonlyArray<FileDiffMetadata>; splits: ReadonlyMap<string, TxtarSplit> } {
-  useSyncExternalStore(subscribe, getRevision);
+  const states = useSyncExternalStore(subscribe, getSplitStates);
   const [owner] = useState(() => ({}));
   const pathCounts = new Map<string, number>();
   if (loadDiffFiles) {
@@ -112,7 +112,7 @@ export function useTxtarSplits({
     }
   });
   const candidateKeys = candidates.map(({ key }) => key).join("\n");
-  const pendingKey = candidates.some(({ key }) => !splitStates.has(key)) ? candidateKeys : "";
+  const pendingKey = candidates.some(({ key }) => !states.has(key)) ? candidateKeys : "";
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds this view's txtars in the shared split cache while mounted, reading each new one's two versions through the view's contents command, which has no query atom
   useEffect(() => {
     if (candidateKeys === "") return;
@@ -125,7 +125,7 @@ export function useTxtarSplits({
 
   const splits = new Map<string, TxtarSplit>();
   for (const { file, key } of candidates) {
-    const state = splitStates.get(key);
+    const state = states.get(key);
     // Whitespace hiding can leave an archive no entries; it keeps its own diff then.
     if (state?.status === "done" && state.split && state.split.entries.length > 0) {
       splits.set(resolveFileDiffPath(file), state.split);

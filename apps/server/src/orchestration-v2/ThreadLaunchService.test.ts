@@ -701,7 +701,6 @@ it.live(
         yield* Effect.gen(function* () {
           const launches = yield* ThreadLaunch.ThreadLaunchService;
           const tracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
-          const threads = yield* ThreadManagement.ThreadManagementService;
           const outbox = yield* EffectOutbox.EffectOutboxV2;
           const input = launchInput({
             command: "command:launch:cancel-setup",
@@ -714,7 +713,7 @@ it.live(
           assert.equal((yield* tracker.get(launched.threadId))?.phase, "running");
           assert.isTrue(yield* tracker.cancel(launched.threadId));
           assert.equal((yield* tracker.get(launched.threadId))?.phase, "cancelled");
-          const projection = yield* threads.getThreadProjection(launched.threadId);
+          const projection = yield* preparationSettled(launched.threadId);
           assert.equal(projection.runs[0]?.status, "failed");
           assert.isNull(projection.thread.worktreePath);
           assert.isEmpty(

@@ -2,7 +2,7 @@ import { createEnvironmentRpcSubscriptionAtomFamily } from "@t3tools/client-runt
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import type { SecretGatePrompt } from "@t3tools/contracts/secretGate";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { useEnvironmentQuerySelector } from "./query";

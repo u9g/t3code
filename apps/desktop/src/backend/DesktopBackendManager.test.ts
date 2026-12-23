@@ -4,7 +4,6 @@ import {
   SERVER_EXIT_CODE_PORT_IN_USE,
   SERVER_EXIT_CODE_STATE_DIR_OWNED,
   DesktopBackendBootstrap,
-  type DesktopBackendBootstrap as DesktopBackendBootstrapValue,
 } from "@t3tools/contracts/desktopBootstrap";
 import { DesktopTelemetryControlMessage } from "@t3tools/contracts/resourceTelemetry";
 import {

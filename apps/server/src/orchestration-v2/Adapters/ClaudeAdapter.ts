@@ -6950,6 +6950,7 @@ interface ParkedClaudeToolPrompt {
   readonly toolName: Parameters<CanUseTool>[0];
   readonly toolInput: Parameters<CanUseTool>[1];
   readonly callbackOptions: Parameters<CanUseTool>[2];
+  readonly startToolCall: boolean;
   readonly queryGeneration: number;
   // Ends the card a T3 turn raised for it once the prompt ends elsewhere.
   readonly raised: AbortController;
@@ -16902,6 +16903,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 return { context: turn, subagent: undefined, name: undefined };
               }
               if (turn === null) {
+                // Cloud prompts must be parked so another client's answer can clear them.
+                if (transport === "remote") return undefined;
                 const live = yield* Ref.get(queryContext);
                 if (live === null || live.stopping) return undefined;
                 if (agentId !== undefined) {
@@ -16919,9 +16922,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 // Claude's own request proves a wake, but T3 may not have read that wake's start.
                 // A cancelled wake never gets a run.
                 if (
-                  wake === undefined
-                    ? agentId !== undefined || unoffered || transport === "remote"
-                    : wake.retired !== null
+                  wake === undefined ? agentId !== undefined || unoffered : wake.retired !== null
                 ) {
                   return undefined;
                 }
@@ -16964,6 +16965,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           toolName: Parameters<CanUseTool>[0],
           toolInput: Parameters<CanUseTool>[1],
           callbackOptions: Parameters<CanUseTool>[2],
+          startToolCall: boolean,
         ) {
           const { requestId, signal } = callbackOptions;
           // A reconnect redelivers the request; only the newest copy can be answered.
@@ -16973,6 +16975,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             toolName,
             toolInput,
             callbackOptions,
+            startToolCall,
             queryGeneration,
             // oxlint-disable-next-line effecttsgo/abort-controller-in-effect -- the prompt can end from another fiber.
             raised: new AbortController(),
@@ -17008,7 +17011,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               options?.park !== false &&
               !callbackOptions.signal.aborted
             ) {
-              return yield* parkRemoteToolPrompt(toolName, toolInput, callbackOptions);
+              return yield* parkRemoteToolPrompt(
+                toolName,
+                toolInput,
+                callbackOptions,
+                options?.startToolCall !== false,
+              );
             }
             return {
               behavior: "deny",
@@ -17311,7 +17319,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 parked.toolName,
                 parked.toolInput,
                 { ...parked.callbackOptions, signal: parked.raised.signal },
-                { park: false },
+                { startToolCall: parked.startToolCall, park: false },
               ).pipe(
                 Effect.exit,
                 Effect.flatMap((exit) =>

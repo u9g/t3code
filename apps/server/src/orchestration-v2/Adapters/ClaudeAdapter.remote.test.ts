@@ -1,6 +1,6 @@
 // Claude Code cloud sessions run the adapter over the remote transport. These tests live
 // apart from ClaudeAdapter.test.ts so the patch adding them stays out of upstream's file.
-import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKUserMessage, UserDialogResult } from "@anthropic-ai/claude-agent-sdk";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   ChatAttachmentId,
@@ -36,6 +36,7 @@ import * as Stream from "effect/Stream";
 import { attachmentRelativePath } from "../../attachmentStore.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import { formatClaudeResumeCompactionQuestion } from "@t3tools/shared/claudeCompaction";
 import * as ClaudeAdapter from "./ClaudeAdapter.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -137,6 +138,7 @@ describe("ClaudeAdapter remote transport", () => {
       readonly transport?: ClaudeAdapter.ClaudeAdapterTransport;
       readonly checkResumable?: ClaudeAdapter.ClaudeAgentSdkQueryRunnerShape["checkResumable"];
       readonly messages?: ClaudeAdapter.ClaudeAgentSdkQuerySession["messages"];
+      readonly onOpen?: (input: ClaudeAdapter.ClaudeAgentSdkQueryOpenInput) => void;
     },
   ) {
     const fileSystem = yield* FileSystem.FileSystem;
@@ -165,8 +167,8 @@ describe("ClaudeAdapter remote transport", () => {
             allocations.push(input);
             return allocations.length === 1 ? "cse_remote" : `cse_remote_${allocations.length}`;
           }),
-        open: () =>
-          Effect.succeed({
+        open: (input) =>
+          Effect.succeed<ClaudeAdapter.ClaudeAgentSdkQuerySession>({
             messages: options?.messages ?? Stream.never,
             offer: (message) =>
               Effect.sync(() => {
@@ -188,7 +190,7 @@ describe("ClaudeAdapter remote transport", () => {
             stopTask: () => Effect.void,
             interrupt: Effect.void,
             close: Effect.void,
-          }),
+          }).pipe(Effect.tap(() => Effect.sync(() => options?.onOpen?.(input)))),
         forkSession: () => Effect.die("unused forkSession"),
         subagentLaunchToolUseId: () => Effect.succeed(null),
         subagentModel: () => Effect.succeed(null),
@@ -308,6 +310,72 @@ describe("ClaudeAdapter remote transport", () => {
           ),
         ),
       ),
+  );
+
+  it.effect("attaches a pending cloud resume dialog to the turn without a tool row", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        let dialog: Promise<UserDialogResult | null> | undefined;
+        const remote = yield* makeRemoteAdapter("claude-remote-resume-dialog", {
+          onOpen: ({ options }) => {
+            assert.ok(options.onUserDialog);
+            dialog = options.onUserDialog(
+              {
+                dialogKind: "resume_return",
+                payload: { sessionAgeMinutes: 90, estimatedTokens: 120000 },
+              },
+              { requestId: "cloud-resume", signal: new AbortController().signal },
+            );
+          },
+        });
+        const providerThread = yield* remote.runtime.ensureThread({
+          threadId: remote.threadId,
+          modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+          runtimePolicy: CLAUDE_TEST_RUNTIME_POLICY,
+        });
+        const turn = makeClaudeTestTurnInput({
+          threadId: remote.threadId,
+          providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make("attempt-claude-remote-resume-dialog"),
+          text: "Continue",
+          attachments: [],
+        });
+        yield* remote.runtime.startTurn(turn);
+
+        const events = yield* remote.runtime.events.pipe(
+          Stream.takeUntil((event) => event.type === "runtime_request.updated"),
+          Stream.runCollect,
+        );
+        assert.isFalse(
+          events.some(
+            (event) => event.type === "turn_item.updated" && event.turnItem.type === "dynamic_tool",
+          ),
+        );
+        const request = events.at(-1);
+        assert.ok(request?.type === "runtime_request.updated");
+        const question = formatClaudeResumeCompactionQuestion({
+          ageMinutes: 90,
+          estimatedTokens: 120000,
+        });
+        yield* remote.runtime.respondToRuntimeRequest({
+          requestId: request.runtimeRequest.id,
+          answers: { [question]: "Compact and continue" },
+        });
+        const response = dialog;
+        assert.ok(response);
+        assert.deepEqual(yield* Effect.promise(() => response), {
+          behavior: "completed",
+          result: "compact",
+        });
+      }).pipe(
+        Effect.provide(
+          Layer.merge(IdAllocator.layer, McpProviderSessions.layer).pipe(
+            Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          ),
+        ),
+      ),
+    ),
   );
 
   it.effect("fails the running turn with the reason a cloud session could not start", () =>

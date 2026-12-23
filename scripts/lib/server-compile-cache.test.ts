@@ -59,6 +59,10 @@ it.each([
     NodeFS.writeFileSync(NodePath.join(dist, "binCli-fixture.mjs"), "export const answer = 42;");
     NodeFS.writeFileSync(NodePath.join(dist, "server.mjs"), "export const answer = 43;");
     NodeFS.writeFileSync(
+      NodePath.join(dist, "server-contracts.mjs"),
+      "throw Error('not an entry');",
+    );
+    NodeFS.writeFileSync(
       helper,
       `module.exports = require(${JSON.stringify(NodeURL.fileURLToPath(new URL("./server-compile-cache.ts", import.meta.url)))});`,
     );

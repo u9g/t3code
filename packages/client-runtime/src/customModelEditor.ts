@@ -1,4 +1,8 @@
-import { isClaudeCodeDriver, type ModelCapabilities, type ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import {
+  isClaudeCodeDriver,
+  type ModelCapabilities,
+  type ProviderOptionDescriptor,
+} from "@t3tools/contracts/model";
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
 import type { ServerProviderModel } from "@t3tools/contracts/server";

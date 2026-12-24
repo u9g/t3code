@@ -101,7 +101,12 @@ describe("custom model editor", () => {
         { id: "thinking", label: "Thinking", type: "boolean", currentValue: true },
       ],
     };
-    const model = { slug: "custom", name: "Custom", isCustom: false, capabilities } satisfies ServerProviderModel;
+    const model = {
+      slug: "custom",
+      name: "Custom",
+      isCustom: false,
+      capabilities,
+    } satisfies ServerProviderModel;
     const claude = ProviderDriverKind.make("claudeAgent");
     const cloud = ProviderDriverKind.make("claudeCloud");
     const cursor = ProviderDriverKind.make("cursor");

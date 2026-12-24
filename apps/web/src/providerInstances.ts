@@ -1,6 +1,5 @@
 import * as Function from "effect/Function";
 import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import { DEFAULT_MODEL_BY_PROVIDER } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   defaultInstanceIdForDriver,

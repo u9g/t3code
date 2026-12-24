@@ -12,7 +12,7 @@ import {
   query as browserQuery,
   type Query,
 } from "@anthropic-ai/claude-agent-sdk/browser";
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import { sanitizeBranchFragment } from "@t3tools/shared/git";
 import * as Cause from "effect/Cause";

@@ -9,7 +9,7 @@ import * as Result from "effect/Result";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { ChildProcessSpawner } from "effect/process";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ClaudeCloudCredentials from "./ClaudeCloudCredentials.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";

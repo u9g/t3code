@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ClaudeCloudSettings } from "@t3tools/contracts";
+import { ClaudeCloudSettings } from "@t3tools/contracts/settings";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";

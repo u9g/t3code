@@ -6777,7 +6777,6 @@
   "e97ae06dbdd1bb66": "アクセス",
   "11940688ec3a7047": "接続",
   "f5ccb1b5c018dcf4": "まず環境に接続してください。",
-  "035b7343f23df8b2": "このビルドでは T3 Connect を利用できません。",
   "3086b6040d9dca6a": "アプリにできること",
   "b3ef59c48894e675": [["app"], " に何を許可しますか？"],
   "d3be0244005cb3ff": "確認なしでコマンドを実行し、ファイルを編集します",
@@ -13226,36 +13225,17 @@
   "5effc6199cade99e": ["他のマシンからのリンクは使えなくなります：", ["machines"], "。"],
   "92689eabbed9a143": "Claude artifact",
   "f7dc9eb50968547f": "Notion page",
-  "fe36682c5cc8e636": [
-    "Claude Code や Codex など、",
-    { "i": 1, "v": "v" },
-    " に直接アクセスできるアプリは、その環境のアドレスでサインインします。クラウドアプリには T3 Connect が必要ですが、このビルドには含まれていません。"
-  ],
+  "fe36682c5cc8e636": ["Claude Code や Codex など、", { "i": 1, "v": "v" }, " に直接アクセスできるアプリは、その環境のアドレスでサインインします。クラウドアプリには T3 Connect が必要ですが、このビルドには含まれていません。"],
   "54de72bed82cad44": "アプリ用のコマンドを実行し、そのアプリからサインインしてください（Claude Code では /mcp）。",
   "a5da7651c81d5e21": "開いたサインインページに下のコードを貼り付けてください。",
   "157fff4c984665e4": "チェック失敗",
   "8d350dce667a61c8": [["status"], " · チェック失敗"],
-  "0d54a4c581ad6616": [
-    ["target"],
-    " は ",
-    ["browser"],
-    " と同期され続けます。停止するには Cookie を消去してください。"
-  ],
+  "0d54a4c581ad6616": [["target"], " は ", ["browser"], " と同期され続けます。停止するには Cookie を消去してください。"],
   "d19b46212f2f8431": "入力欄：新しいサイドチャットで送信",
   "aec14472fea2758b": "使用状況：ターン数",
   "f00953fc0c85d582": "使用状況：速度",
   "15c0187f81a806c5": ["スケジュール ", ["scheduled"], " 件 · 委任 ", ["delegated"], " 件"],
-  "9968cc7822c5bf32": [
-    "全ターンの ",
-    ["share"],
-    " · スケジュール ",
-    ["scheduled"],
-    " 件 · 委任 ",
-    ["delegated"],
-    " 件 · ",
-    ["tokens"],
-    " トークン"
-  ],
+  "9968cc7822c5bf32": ["全ターンの ", ["share"], " · スケジュール ", ["scheduled"], " 件 · 委任 ", ["delegated"], " 件 · ", ["tokens"], " トークン"],
   "c9aefa02806ffd96": "時間ごとのターン数",
   "74b1034bcdd1b976": "日ごとのターン数",
   "74dadde9f8390c68": "ターン数",
@@ -13278,5 +13258,7 @@
   "1734ba77e8e5f188": "Relative %",
   "1ab13204f798b616": "Absolute time",
   "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
-  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded."
+  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
+  "cd69e8e215d7aac8": "チームの利用額",
+  "2931bfb53e4b6744": [["limit"], " のうち ", ["used"], " を使用 · 残り ", ["remaining"]]
 }

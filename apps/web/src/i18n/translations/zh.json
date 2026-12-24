@@ -5791,7 +5791,6 @@
   "e97ae06dbdd1bb66": "访问权限",
   "11940688ec3a7047": "连接",
   "f5ccb1b5c018dcf4": "请先连接一个环境。",
-  "035b7343f23df8b2": "此版本不支持 T3 Connect。",
   "3086b6040d9dca6a": "此应用可以做什么？",
   "b3ef59c48894e675": [["app"], " 可以做什么？"],
   "d3be0244005cb3ff": "无需询问即可运行命令和编辑文件",
@@ -12171,36 +12170,17 @@
   "5effc6199cade99e": ["来自其他机器的关联将失效：", ["machines"], "。"],
   "92689eabbed9a143": "Claude artifact",
   "f7dc9eb50968547f": "Notion page",
-  "fe36682c5cc8e636": [
-    "Claude Code 或 Codex 等可以直接访问 ",
-    { "i": 1, "v": "v" },
-    " 的应用，可通过该环境自身的地址登录。云应用需要 T3 Connect，而此构建版本未包含该功能。"
-  ],
+  "fe36682c5cc8e636": ["Claude Code 或 Codex 等可以直接访问 ", { "i": 1, "v": "v" }, " 的应用，可通过该环境自身的地址登录。云应用需要 T3 Connect，而此构建版本未包含该功能。"],
   "54de72bed82cad44": "运行适用于你的应用的命令，然后在该应用中登录（在 Claude Code 中使用 /mcp）。",
   "a5da7651c81d5e21": "将下方的代码粘贴到打开的登录页面。",
   "157fff4c984665e4": "检查失败",
   "8d350dce667a61c8": [["status"], " · 检查失败"],
-  "0d54a4c581ad6616": [
-    ["target"],
-    " 现在会与 ",
-    ["browser"],
-    " 保持同步。清除其 Cookie 即可停止。"
-  ],
+  "0d54a4c581ad6616": [["target"], " 现在会与 ", ["browser"], " 保持同步。清除其 Cookie 即可停止。"],
   "d19b46212f2f8431": "输入框：在新建的侧边对话中发送",
   "aec14472fea2758b": "用量：轮次",
   "f00953fc0c85d582": "用量：速度",
   "15c0187f81a806c5": ["已计划 ", ["scheduled"], " 轮 · 已委派 ", ["delegated"], " 轮"],
-  "9968cc7822c5bf32": [
-    "占总轮次的 ",
-    ["share"],
-    " · 已计划 ",
-    ["scheduled"],
-    " 轮 · 已委派 ",
-    ["delegated"],
-    " 轮 · ",
-    ["tokens"],
-    " 个 token"
-  ],
+  "9968cc7822c5bf32": ["占总轮次的 ", ["share"], " · 已计划 ", ["scheduled"], " 轮 · 已委派 ", ["delegated"], " 轮 · ", ["tokens"], " 个 token"],
   "c9aefa02806ffd96": "每小时轮次",
   "74b1034bcdd1b976": "每日轮次",
   "74dadde9f8390c68": "轮次",
@@ -12223,5 +12203,7 @@
   "1734ba77e8e5f188": "Relative %",
   "1ab13204f798b616": "Absolute time",
   "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
-  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded."
+  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
+  "cd69e8e215d7aac8": "团队支出",
+  "2931bfb53e4b6744": ["已用 ", ["used"], "，总额 ", ["limit"], " · 剩余 ", ["remaining"]]
 }

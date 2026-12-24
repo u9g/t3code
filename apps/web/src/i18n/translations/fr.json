@@ -6748,7 +6748,6 @@
   "e97ae06dbdd1bb66": "Accès",
   "11940688ec3a7047": "Connexion",
   "f5ccb1b5c018dcf4": "Connectez-vous d’abord à un environnement.",
-  "035b7343f23df8b2": "T3 Connect n’est pas disponible dans cette version.",
   "3086b6040d9dca6a": "Que peut faire l’app ?",
   "b3ef59c48894e675": ["Que peut faire ", ["app"], " ?"],
   "d3be0244005cb3ff": "Exécute des commandes et modifie des fichiers sans demander",
@@ -13203,35 +13202,17 @@
   "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."],
   "92689eabbed9a143": "Claude artifact",
   "f7dc9eb50968547f": "Notion page",
-  "fe36682c5cc8e636": [
-    "Les applications qui peuvent accéder directement à ",
-    { "i": 1, "v": "v" },
-    ", comme Claude Code ou Codex, se connectent à l’adresse de cet environnement. Les applications cloud nécessitent T3 Connect, qui n’est pas inclus dans cette version."
-  ],
+  "fe36682c5cc8e636": ["Les applications qui peuvent accéder directement à ", { "i": 1, "v": "v" }, ", comme Claude Code ou Codex, se connectent à l’adresse de cet environnement. Les applications cloud nécessitent T3 Connect, qui n’est pas inclus dans cette version."],
   "54de72bed82cad44": "Exécutez la commande de votre application, puis connectez-vous depuis celle-ci (avec /mcp dans Claude Code).",
   "a5da7651c81d5e21": "Collez le code ci-dessous sur la page de connexion qui s’ouvre.",
   "157fff4c984665e4": "Vérifications en échec",
   "8d350dce667a61c8": [["status"], " · Vérifications en échec"],
-  "0d54a4c581ad6616": [
-    ["target"],
-    " reste désormais synchronisé avec ",
-    ["browser"],
-    ". Effacez ses cookies pour arrêter."
-  ],
+  "0d54a4c581ad6616": [["target"], " reste désormais synchronisé avec ", ["browser"], ". Effacez ses cookies pour arrêter."],
   "d19b46212f2f8431": "Saisie : envoyer dans une nouvelle conversation parallèle",
   "aec14472fea2758b": "Utilisation : tours",
   "f00953fc0c85d582": "Utilisation : vitesse",
   "15c0187f81a806c5": [["scheduled"], " planifiés · ", ["delegated"], " délégués"],
-  "9968cc7822c5bf32": [
-    ["share"],
-    " des tours · ",
-    ["scheduled"],
-    " planifiés · ",
-    ["delegated"],
-    " délégués · ",
-    ["tokens"],
-    " jetons"
-  ],
+  "9968cc7822c5bf32": [["share"], " des tours · ", ["scheduled"], " planifiés · ", ["delegated"], " délégués · ", ["tokens"], " jetons"],
   "c9aefa02806ffd96": "Tours par heure",
   "74b1034bcdd1b976": "Tours par jour",
   "74dadde9f8390c68": "Tours",
@@ -13254,5 +13235,7 @@
   "1734ba77e8e5f188": "Relative %",
   "1ab13204f798b616": "Absolute time",
   "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
-  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded."
+  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
+  "cd69e8e215d7aac8": "Dépenses de l’équipe",
+  "2931bfb53e4b6744": [["used"], " dépensés sur ", ["limit"], " · Reste ", ["remaining"]]
 }

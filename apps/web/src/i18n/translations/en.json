@@ -6199,7 +6199,6 @@
   "e97ae06dbdd1bb66": "Access",
   "11940688ec3a7047": "Connect",
   "f5ccb1b5c018dcf4": "Connect to an environment first.",
-  "035b7343f23df8b2": "T3 Connect is not available in this build.",
   "3086b6040d9dca6a": "What can the app do?",
   "b3ef59c48894e675": ["What can ", ["app"], " do?"],
   "d3be0244005cb3ff": "Runs commands and edits files without asking",
@@ -12610,35 +12609,17 @@
   "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."],
   "92689eabbed9a143": "Claude artifact",
   "f7dc9eb50968547f": "Notion page",
-  "fe36682c5cc8e636": [
-    "Apps that can reach ",
-    { "i": 1, "v": "v" },
-    " directly, like Claude Code or Codex, sign in at its own address. Cloud apps need T3 Connect, which this build does not include."
-  ],
+  "fe36682c5cc8e636": ["Apps that can reach ", { "i": 1, "v": "v" }, " directly, like Claude Code or Codex, sign in at its own address. Cloud apps need T3 Connect, which this build does not include."],
   "54de72bed82cad44": "Run the command for your app, then sign in from it (/mcp in Claude Code).",
   "a5da7651c81d5e21": "Paste the code below on the sign-in page that opens.",
   "157fff4c984665e4": "Checks failing",
   "8d350dce667a61c8": [["status"], " · checks failing"],
-  "0d54a4c581ad6616": [
-    ["target"],
-    " now stays in sync with ",
-    ["browser"],
-    ". Clear its cookies to stop."
-  ],
+  "0d54a4c581ad6616": [["target"], " now stays in sync with ", ["browser"], ". Clear its cookies to stop."],
   "d19b46212f2f8431": "Composer: Send in New Side Chat",
   "aec14472fea2758b": "Usage: Turns",
   "f00953fc0c85d582": "Usage: Speed",
   "15c0187f81a806c5": [["scheduled"], " scheduled · ", ["delegated"], " delegated"],
-  "9968cc7822c5bf32": [
-    ["share"],
-    " of turns · ",
-    ["scheduled"],
-    " scheduled · ",
-    ["delegated"],
-    " delegated · ",
-    ["tokens"],
-    " tokens"
-  ],
+  "9968cc7822c5bf32": [["share"], " of turns · ", ["scheduled"], " scheduled · ", ["delegated"], " delegated · ", ["tokens"], " tokens"],
   "c9aefa02806ffd96": "Hourly turns",
   "74b1034bcdd1b976": "Daily turns",
   "74dadde9f8390c68": "Turns",
@@ -12661,5 +12642,7 @@
   "1734ba77e8e5f188": "Relative %",
   "1ab13204f798b616": "Absolute time",
   "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
-  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded."
+  "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
+  "cd69e8e215d7aac8": "Team spend",
+  "2931bfb53e4b6744": [["used"], " of ", ["limit"], " used · ", ["remaining"], " left"]
 }

@@ -8303,48 +8303,12 @@
   "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."],
   "aecfd74f4baabd77": "Tours",
   "74b1034bcdd1b976": "Tours par jour",
-  "0a5c2d1a03876bbb": "Tours",
-  "1f36adb14d995d20": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          ["scheduled"],
-          " planifiés · ",
-          ["delegated"],
-          " délégués · sur ",
-          ["sessions"],
-          " session"
-        ],
-        "other": [
-          ["scheduled"],
-          " planifiés · ",
-          ["delegated"],
-          " délégués · sur ",
-          ["sessions"],
-          " sessions"
-        ]
-      }
-    ]
-  ],
-  "9968cc7822c5bf32": [
-    ["share"],
-    " des tours · ",
-    ["scheduled"],
-    " planifiés · ",
-    ["delegated"],
-    " délégués · ",
-    ["tokens"],
-    " jetons"
-  ],
-  "fb933dd9be549b01": [
-    ["share"],
-    " des tours · ",
-    ["scheduled"],
-    " planifiés · ",
-    ["delegated"],
-    " délégués"
-  ],
-  "c9aefa02806ffd96": "Tours par heure"
+  "ca31a524af20ad2e": "Scheduled",
+  "89f3fb98b35f8a8d": "Delegated",
+  "621877d2d00c2e9f": [["count"], " turns"],
+  "15c0187f81a806c5": [["scheduled"], " scheduled · ", ["delegated"], " delegated"],
+  "82cc1c686c41c749": [["share"], " of turns"],
+  "c9aefa02806ffd96": "Tours par heure",
+  "cd69e8e215d7aac8": "Dépenses de l’équipe",
+  "2931bfb53e4b6744": [["used"], " dépensés sur ", ["limit"], " · Reste ", ["remaining"]]
 }

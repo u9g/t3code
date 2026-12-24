@@ -8043,48 +8043,12 @@
   "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."],
   "aecfd74f4baabd77": "Turer",
   "74b1034bcdd1b976": "Turer per dag",
-  "0a5c2d1a03876bbb": "Turer",
-  "1f36adb14d995d20": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          ["scheduled"],
-          " schemalagda · ",
-          ["delegated"],
-          " delegerade · i ",
-          ["sessions"],
-          " session"
-        ],
-        "other": [
-          ["scheduled"],
-          " schemalagda · ",
-          ["delegated"],
-          " delegerade · i ",
-          ["sessions"],
-          " sessioner"
-        ]
-      }
-    ]
-  ],
-  "9968cc7822c5bf32": [
-    ["share"],
-    " av turerna · ",
-    ["scheduled"],
-    " schemalagda · ",
-    ["delegated"],
-    " delegerade · ",
-    ["tokens"],
-    " token"
-  ],
-  "fb933dd9be549b01": [
-    ["share"],
-    " av turerna · ",
-    ["scheduled"],
-    " schemalagda · ",
-    ["delegated"],
-    " delegerade"
-  ],
-  "c9aefa02806ffd96": "Turer per timme"
+  "ca31a524af20ad2e": "Scheduled",
+  "89f3fb98b35f8a8d": "Delegated",
+  "621877d2d00c2e9f": [["count"], " turns"],
+  "15c0187f81a806c5": [["scheduled"], " scheduled · ", ["delegated"], " delegated"],
+  "82cc1c686c41c749": [["share"], " of turns"],
+  "c9aefa02806ffd96": "Turer per timme",
+  "cd69e8e215d7aac8": "Teamets utgifter",
+  "2931bfb53e4b6744": [["used"], " av ", ["limit"], " använt · ", ["remaining"], " kvar"]
 }

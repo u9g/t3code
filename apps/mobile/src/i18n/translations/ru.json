@@ -8734,38 +8734,12 @@
   "5effc6199cade99e": ["Связи с других компьютеров перестанут работать: ", ["machines"], "."],
   "aecfd74f4baabd77": "Ходы",
   "74b1034bcdd1b976": "Ходы по дням",
-  "0a5c2d1a03876bbb": "Ходы",
-  "1f36adb14d995d20": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [
-          "Запланировано: ",
-          ["scheduled"],
-          " · Делегировано: ",
-          ["delegated"],
-          " · Сеансы: ",
-          ["sessions"]
-        ]
-      }
-    ]
-  ],
-  "9968cc7822c5bf32": [
-    ["share"],
-    " ходов · Запланировано: ",
-    ["scheduled"],
-    " · Делегировано: ",
-    ["delegated"],
-    " · Токены: ",
-    ["tokens"]
-  ],
-  "fb933dd9be549b01": [
-    ["share"],
-    " ходов · Запланировано: ",
-    ["scheduled"],
-    " · Делегировано: ",
-    ["delegated"]
-  ],
-  "c9aefa02806ffd96": "Ходы по часам"
+  "ca31a524af20ad2e": "Scheduled",
+  "89f3fb98b35f8a8d": "Delegated",
+  "621877d2d00c2e9f": [["count"], " turns"],
+  "15c0187f81a806c5": [["scheduled"], " scheduled · ", ["delegated"], " delegated"],
+  "82cc1c686c41c749": [["share"], " of turns"],
+  "c9aefa02806ffd96": "Ходы по часам",
+  "cd69e8e215d7aac8": "Расходы команды",
+  "2931bfb53e4b6744": ["Потрачено ", ["used"], " из ", ["limit"], " · Осталось ", ["remaining"]]
 }

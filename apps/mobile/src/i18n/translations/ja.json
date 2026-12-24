@@ -8299,43 +8299,12 @@
   "5effc6199cade99e": ["他のマシンからのリンクは使えなくなります：", ["machines"], "。"],
   "aecfd74f4baabd77": "ターン数",
   "74b1034bcdd1b976": "日ごとのターン数",
-  "0a5c2d1a03876bbb": "ターン数",
-  "1f36adb14d995d20": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [
-          "スケジュール ",
-          ["scheduled"],
-          " 件 · 委任 ",
-          ["delegated"],
-          " 件 · 全 ",
-          ["sessions"],
-          " セッション"
-        ]
-      }
-    ]
-  ],
-  "9968cc7822c5bf32": [
-    "全ターンの ",
-    ["share"],
-    " · スケジュール ",
-    ["scheduled"],
-    " 件 · 委任 ",
-    ["delegated"],
-    " 件 · ",
-    ["tokens"],
-    " トークン"
-  ],
-  "fb933dd9be549b01": [
-    "全ターンの ",
-    ["share"],
-    " · スケジュール ",
-    ["scheduled"],
-    " 件 · 委任 ",
-    ["delegated"],
-    " 件"
-  ],
-  "c9aefa02806ffd96": "時間ごとのターン数"
+  "ca31a524af20ad2e": "Scheduled",
+  "89f3fb98b35f8a8d": "Delegated",
+  "621877d2d00c2e9f": [["count"], " turns"],
+  "15c0187f81a806c5": [["scheduled"], " scheduled · ", ["delegated"], " delegated"],
+  "82cc1c686c41c749": [["share"], " of turns"],
+  "c9aefa02806ffd96": "時間ごとのターン数",
+  "cd69e8e215d7aac8": "チームの利用額",
+  "2931bfb53e4b6744": [["limit"], " のうち ", ["used"], " を使用 · 残り ", ["remaining"]]
 }

@@ -7342,43 +7342,12 @@
   "5effc6199cade99e": ["来自其他机器的关联将失效：", ["machines"], "。"],
   "aecfd74f4baabd77": "轮次",
   "74b1034bcdd1b976": "每日轮次",
-  "0a5c2d1a03876bbb": "轮次",
-  "1f36adb14d995d20": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [
-          "已计划 ",
-          ["scheduled"],
-          " 轮 · 已委派 ",
-          ["delegated"],
-          " 轮 · 共 ",
-          ["sessions"],
-          " 个会话"
-        ]
-      }
-    ]
-  ],
-  "9968cc7822c5bf32": [
-    "占总轮次的 ",
-    ["share"],
-    " · 已计划 ",
-    ["scheduled"],
-    " 轮 · 已委派 ",
-    ["delegated"],
-    " 轮 · ",
-    ["tokens"],
-    " 个 token"
-  ],
-  "fb933dd9be549b01": [
-    "占总轮次的 ",
-    ["share"],
-    " · 已计划 ",
-    ["scheduled"],
-    " 轮 · 已委派 ",
-    ["delegated"],
-    " 轮"
-  ],
-  "c9aefa02806ffd96": "每小时轮次"
+  "ca31a524af20ad2e": "Scheduled",
+  "89f3fb98b35f8a8d": "Delegated",
+  "621877d2d00c2e9f": [["count"], " turns"],
+  "15c0187f81a806c5": [["scheduled"], " scheduled · ", ["delegated"], " delegated"],
+  "82cc1c686c41c749": [["share"], " of turns"],
+  "c9aefa02806ffd96": "每小时轮次",
+  "cd69e8e215d7aac8": "团队支出",
+  "2931bfb53e4b6744": ["已用 ", ["used"], "，总额 ", ["limit"], " · 剩余 ", ["remaining"]]
 }

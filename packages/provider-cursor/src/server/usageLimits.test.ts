@@ -59,7 +59,16 @@ describe("Cursor usage limits", () => {
                 Response.json(
                   request.url.endsWith("/auth/exchange_user_api_key")
                     ? { accessToken: "api-key-access-token" }
-                    : { planUsage: { totalPercentUsed: 37 } },
+                    : {
+                        planUsage: { totalPercentUsed: 37 },
+                        spendLimitUsage: {
+                          limitType: "team",
+                          pooledLimit: "100000",
+                          pooledUsed: 12500,
+                          pooledRemaining: "87500",
+                          individualUsed: 900,
+                        },
+                      },
                 ),
               ),
             );
@@ -73,7 +82,16 @@ describe("Cursor usage limits", () => {
           "Bearer api-key-access-token",
         ],
       ]);
-      expect(limits.windows[0]?.usedPercent).toBe(37);
+      expect(limits.windows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: "totalPercentUsed", usedPercent: 37 }),
+          expect.objectContaining({
+            id: "teamSpend",
+            usedPercent: 12.5,
+            spend: { usedCents: 12500, limitCents: 100000 },
+          }),
+        ]),
+      );
     }),
   );
 

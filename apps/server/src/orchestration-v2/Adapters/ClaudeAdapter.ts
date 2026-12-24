@@ -3892,7 +3892,12 @@ const resolveClaudeForkUpToMessageId = Effect.fn("ClaudeAdapter.resolveForkUpToM
       }
     }
 
-    const compactionCursor = claudeCursorBeforeCompaction(sourceTurns, boundary, input.message, driver);
+    const compactionCursor = claudeCursorBeforeCompaction(
+      sourceTurns,
+      boundary,
+      input.message,
+      driver,
+    );
     if (compactionCursor !== null) {
       return compactionCursor;
     }
@@ -17674,7 +17679,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           if (closingExisting !== null) {
             if (queryCloseEndsBackgroundWork) {
               // A process that already exited was not stopped, so its subagents end as failed.
-            if (!closingExisting.streamEnded) closingExisting.stopping = true;
+              if (!closingExisting.streamEnded) closingExisting.stopping = true;
             } else if (!closingExisting.stopping) {
               closingExisting.replaced = true;
             }

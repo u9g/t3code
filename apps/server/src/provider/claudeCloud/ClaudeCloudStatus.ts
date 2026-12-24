@@ -1,4 +1,4 @@
-import type { ClaudeCloudSettings } from "@t3tools/contracts";
+import type { ClaudeCloudSettings } from "@t3tools/contracts/settings";
 import {
   buildServerProvider,
   COMPACT_SLASH_COMMAND,

@@ -18,7 +18,6 @@ import {
   clampedPositiveInt,
   OrchestratorMcpClientRequestId,
   OrchestratorMcpEnvironmentTarget,
-  ProviderInstanceId,
   OrchestratorMcpFailure,
   OrchestratorMcpModelSelection,
   OrchestratorMcpThreadImportInput,
@@ -31,6 +30,7 @@ import {
   ProjectCreatePayload,
   ProjectUpdatePayload,
 } from "@t3tools/contracts/project";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { RepositoryIdentity } from "@t3tools/contracts/environment";
 import { RuntimeMode, ProviderInteractionMode } from "@t3tools/contracts/providerPolicy";
 import {

@@ -1,4 +1,4 @@
-import type { VcsError } from "@t3tools/contracts";
+import type { VcsError } from "@t3tools/contracts/vcs";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";

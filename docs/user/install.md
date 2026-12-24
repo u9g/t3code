@@ -88,7 +88,6 @@ Open **Settings → Providers**, select the environment, and enable the provider
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | **Codex**          | **Set up** on the Welcome page installs [Codex CLI](https://developers.openai.com/codex/cli) and signs in, or run `codex login`.        | [Codex](./providers-codex.md)             |
 | **Claude**         | **Set up** on the Welcome page installs [Claude Code](https://claude.com/product/claude-code) and signs in, or run `claude auth login`. | [Claude](./providers-claude.md)           |
-| **Claude Cloud**   | Run `claude auth login` on the server with a Claude subscription, then add Claude Cloud in Settings → Providers.                        | [Claude Cloud](./providers-claude-cloud.md) |
 | **Grok Build**     | Enable Grok Build and sign in in Settings, or set `CURSOR_API_KEY`.                                                                     | [Grok Build](./providers-grok.md)         |
 | **Antigravity**    | **Set up** on the Welcome page installs Google's CLI (or the managed runtime) and signs in with Google.                                 | [Antigravity](./providers-antigravity.md) |
 | **OpenCode**       | Install [OpenCode](https://opencode.ai) and run `opencode auth login`.                                                                  | [OpenCode](./providers-opencode.md)       |
@@ -102,6 +101,8 @@ Open **Settings → Providers**, select the environment, and enable the provider
 - **Command**: If a CLI isn't on the server's `PATH` (common with version managers), set **Command** in the provider's settings.
 - **Updates**: Select an outdated provider and click **Update** (supports Homebrew, mise `latest`, npm/pnpm/Yarn/Bun/Volta/Vite+, or the CLI's own updater; update Nix, Chocolatey, or pinned mise installs manually).
 - **Multiple instances**: Add extra provider instances for separate accounts, API keys, or custom endpoints (mark secret env vars as sensitive).
+
+For [Claude Cloud](./providers-claude-cloud.md), run `claude auth login` on the server with a Claude subscription, then add Claude Cloud in Settings → Providers.
 
 ### Provider check timeouts
 

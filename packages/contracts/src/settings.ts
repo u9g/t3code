@@ -2162,9 +2162,7 @@ const DEFAULT_DISABLED_PROVIDER_DRIVERS: ReadonlySet<ProviderDriverKind> = new S
     "opencode",
     "antigravity",
     "claudeCloud",
-  ].map((driver) =>
-    ProviderDriverKind.make(driver),
-  ),
+  ].map((driver) => ProviderDriverKind.make(driver)),
 );
 
 const DEFAULT_ENABLED_DEFAULT_INSTANCES: ReadonlySet<ProviderInstanceId> = new Set(

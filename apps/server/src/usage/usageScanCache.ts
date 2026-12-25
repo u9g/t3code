@@ -11,7 +11,7 @@ import { CLAUDE_SYNTHETIC_MODEL } from "../provider/Drivers/claudeUsage.ts";
 import { mergeUsageCopies } from "./usageAggregation.ts";
 import { GUARD_LENGTH, type TranscriptParsePosition } from "./usageTranscriptReader.ts";
 
-const USAGE_SCAN_CACHE_VERSION = 23 as const;
+const USAGE_SCAN_CACHE_VERSION = 24 as const;
 const SPEED_COMPATIBLE_SINCE_VERSION = 4;
 
 /**
@@ -19,9 +19,10 @@ const SPEED_COMPATIBLE_SINCE_VERSION = 4;
  * replace it, dropping saved usage for deleted transcripts. Separate files keep
  * the newer one; older files are removed once it is saved.
  */
-export const SCAN_CACHE_FILE_NAME = "usage-scan-cache-v23.json";
+export const SCAN_CACHE_FILE_NAME = "usage-scan-cache-v24.json";
 /** Older versions that saved a `.changes` file next to their snapshot. */
 export const LEGACY_SCAN_CACHE_FILE_NAMES_WITH_CHANGES = [
+  "usage-scan-cache-v23.json",
   "usage-scan-cache-v22.json",
   "usage-scan-cache-v21.json",
   "usage-scan-cache-v20.json",
@@ -94,6 +95,8 @@ export function shareClaudeRecords(
       saved.speed === record.speed &&
       saved.rateModel === record.rateModel &&
       saved.modelCalls === record.modelCalls &&
+      saved.prompts === record.prompts &&
+      saved.generationMs === record.generationMs &&
       saved.unresolvedServiceTierTurnId === record.unresolvedServiceTierTurnId &&
       saved.cacheCreation1hTokens === record.cacheCreation1hTokens &&
       saved.reportedCostUsd === record.reportedCostUsd &&
@@ -406,8 +409,8 @@ export function decodeScanCache(
     // Fork caches before upstream's snapshot/change journal lack its baseId.
     const hasGenerationTiming =
       version >= 22 || ((version === 19 || version === 20) && root.baseId === undefined);
-    // Upstream v22 still used slot 14 for Grok model calls. The fork used slot 16.
-    const upstreamGrokCalls = provider === "grok" && version >= 18 && version <= 22;
+    // Upstream used slot 14 for Grok model calls through v23. The fork used slot 16.
+    const upstreamGrokCalls = provider === "grok" && version >= 18 && version <= 23;
 
     const supportsUnresolvedTier = version >= 7;
     for (let i = 0; i < rows.length; i++) {

@@ -119,11 +119,19 @@ describe("scan cache round trip", () => {
 
   it("shares only identical Claude usage and rejects a fork whose source is missing", () => {
     const pool = new Map<string, UsageRecord>();
-    const original = [record(), record({ dedupeKey: "second" }), record({ dedupeKey: "third" })];
+    const original = [
+      record(),
+      record({ dedupeKey: "second" }),
+      record({ dedupeKey: "third" }),
+      record({ dedupeKey: "fourth", prompts: 2 }),
+      record({ dedupeKey: "fifth", generationMs: 1000 }),
+    ];
     const fork = original.map((r, i) => ({
       ...r,
       sessionId: "fork",
       timestampMs: r.timestampMs + (i === 2 ? 1 : 0),
+      ...(i === 3 ? { prompts: 1 } : {}),
+      ...(i === 4 ? { generationMs: 2000 } : {}),
     }));
     const files = cacheWith([
       ["/a", 100, original],
@@ -132,7 +140,7 @@ describe("scan cache round trip", () => {
     for (const [path, file] of files)
       files.set(path, { ...file, ...shareClaudeRecords(file.records, [], pool) });
     const encoded = parse(makeScanCacheWriter()(files, {}));
-    expect(encoded.files["/b"].r).toHaveLength(2);
+    expect(encoded.files["/b"].r).toHaveLength(4);
     const reloaded = new Map<string, UsageRecord>();
     const restored = decodeScanCache(encoded, TEST_FORMAT_MAP, reloaded);
     const copy = restored.get("/b")!;
@@ -391,6 +399,8 @@ describe("scan cache round trip", () => {
     { version: 19, slots: [null, 1200], preserved: { generationMs: 1200 } },
     { version: 22, slots: [8], preserved: { modelCalls: 8 } },
     { version: 22, slots: [null, 1200, 8], preserved: { generationMs: 1200, modelCalls: 8 } },
+    { version: 23, slots: [8], preserved: { modelCalls: 8 } },
+    { version: 23, slots: [null, 1200, 8], preserved: { generationMs: 1200, modelCalls: 8 } },
   ])(
     "migrates v$version Grok usage and marks the transcript for a re-read",
     ({ version, slots, preserved }) => {

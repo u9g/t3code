@@ -3346,13 +3346,13 @@ describe("UsageService", () => {
         assert.deepStrictEqual((yield* widened.readSummary(HOURLY)).buckets, pruned.buckets);
         yield* widened.awaitPersisted;
         yield* Effect.promise(async () => {
-          const legacyPath = NodePath.join(stateDir, "usage-scan-cache-v22.json");
+          const legacyPath = NodePath.join(stateDir, "usage-scan-cache-v23.json");
           for (const suffix of ["", ".changes"]) {
             const file = `${cachePath}${suffix}`;
             const saved = decodeUnknownJsonString(await NodeFSP.readFile(file, "utf8")) as object;
             await NodeFSP.writeFile(
               `${legacyPath}${suffix}`,
-              encodeUnknownJsonString({ ...saved, version: 22 }),
+              encodeUnknownJsonString({ ...saved, version: 23 }),
             );
             await NodeFSP.rm(file);
           }

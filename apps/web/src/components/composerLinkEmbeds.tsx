@@ -7,6 +7,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+import { I18nProvider } from "~/i18n/I18nProvider";
 import { AppAtomRegistryProvider } from "~/rpc/atomRegistry";
 
 import { SlackMessageEmbed } from "./SlackMessageEmbed";
@@ -53,7 +54,11 @@ function linkEmbedDecorations(doc: ProseMirrorNode, previous?: DecorationSet): D
                 const host = document.createElement("span");
                 host.contentEditable = "false";
                 const root = createRoot(host);
-                root.render(<AppAtomRegistryProvider>{render(url)}</AppAtomRegistryProvider>);
+                root.render(
+                  <I18nProvider>
+                    <AppAtomRegistryProvider>{render(url)}</AppAtomRegistryProvider>
+                  </I18nProvider>,
+                );
                 mount.current = { host, root };
               }
               return mount.current.host;

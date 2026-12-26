@@ -69,9 +69,7 @@ export const layer = Layer.effect(
     const reconcileMutex = yield* Semaphore.make(1);
 
     const preflightErrorRef = yield* Ref.make(Option.none<string>());
-    const ownershipRefusedRef = yield* Ref.make(
-      Option.none<DesktopBackendPool.BackendInstanceId>(),
-    );
+    const refusedInstanceRef = yield* Ref.make(Option.none<DesktopBackendPool.BackendInstanceId>());
 
     const findExistingWslInstance = pool.list.pipe(
       Effect.map((instances) => instances.find((instance) => isWslInstanceId(instance.id))),
@@ -106,35 +104,57 @@ export const layer = Layer.effect(
       if (Option.isNone(port)) {
         return;
       }
-      const allocatedPort = port.value;
+      const allocatedPort = yield* Ref.make(port.value);
 
       const targetId = resolveTargetInstanceId(input.distro);
       yield* logWslBackendInfo("registering WSL backend with pool", {
         id: targetId,
-        port: allocatedPort,
+        port: port.value,
         distro: input.distro ?? null,
       });
 
+      const recordRefusal = (reason: string) =>
+        Ref.set(refusedInstanceRef, Option.some(targetId)).pipe(
+          Effect.andThen(Ref.set(preflightErrorRef, Option.some(reason))),
+        );
       const instance = yield* pool
         .register({
           id: targetId,
           label: Effect.succeed(buildLabel(input.distro)),
-          configResolve: configuration.resolveWsl({ port: allocatedPort, distro: input.distro }),
-          onPreflightFailed: (failure) =>
-            Ref.set(preflightErrorRef, Option.some(failure.reason)).pipe(Effect.as(false)),
-          onStateDirOwned: () =>
-            Ref.set(ownershipRefusedRef, Option.some(targetId)).pipe(
-              Effect.andThen(
-                Ref.set(
-                  preflightErrorRef,
-                  Option.some(
-                    "Another T3 Code server is using this distro's T3 home, or an older background service is set up for it. Stop that server or pair with it, or try `t3 update` in the distro. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI in the distro. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command.",
-                  ),
+          configResolve: Ref.get(allocatedPort).pipe(
+            Effect.flatMap((current) =>
+              configuration.resolveWsl({ port: current, distro: input.distro }),
+            ),
+          ),
+          onPortTaken: (takenPort) =>
+            scanForWslPort(takenPort + 1).pipe(
+              Effect.provideService(NetService.NetService, net),
+              Effect.tap((nextPort) =>
+                logWslBackendWarning(
+                  "another server is answering on the WSL backend port; moving",
+                  {
+                    id: targetId,
+                    port: takenPort,
+                    nextPort,
+                  },
                 ),
               ),
+              Effect.flatMap((nextPort) => Ref.set(allocatedPort, nextPort)),
+              Effect.as(true),
+              Effect.catch((error) =>
+                Ref.set(preflightErrorRef, Option.some(error.message)).pipe(Effect.as(false)),
+              ),
+            ),
+          onPreflightFailed: (failure) =>
+            Ref.set(preflightErrorRef, Option.some(failure.reason)).pipe(Effect.as(false)),
+          onStartupFailure: (failure) =>
+            failure.kind === "incompatible-database" ? recordRefusal(failure.reason) : Effect.void,
+          onStateDirOwned: () =>
+            recordRefusal(
+              "Another T3 Code server is using this distro's T3 home, or an older background service is set up for it. Stop that server or pair with it, or try `t3 update` in the distro. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI in the distro. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command.",
             ),
           onReady: () =>
-            Ref.set(ownershipRefusedRef, Option.none()).pipe(
+            Ref.set(refusedInstanceRef, Option.none()).pipe(
               Effect.andThen(Ref.set(preflightErrorRef, Option.none())),
             ),
         })
@@ -157,12 +177,15 @@ export const layer = Layer.effect(
     const reconcileBody = Effect.gen(function* () {
       const settings = yield* appSettings.get;
       if (!settings.localEnvironmentEnabled) return;
-      const available = yield* wslEnvironment.isAvailable;
       const existing = yield* findExistingWslInstance;
       const existingId = Option.map(existing, (instance) => instance.id);
 
       // In wsl-only mode WSL is already primary; do not start a second backend on the same distro.
-      const shouldRun = settings.wslBackendEnabled && available && !settings.wslOnly;
+      // Rechecked, not the startup value: WSL installed since launch must start, removed must not.
+      const shouldRun =
+        settings.wslBackendEnabled &&
+        !settings.wslOnly &&
+        (yield* wslEnvironment.recheckAvailability);
       const targetId = shouldRun
         ? Option.some(resolveTargetInstanceId(settings.wslDistro))
         : Option.none<DesktopBackendPool.BackendInstanceId>();
@@ -180,7 +203,7 @@ export const layer = Layer.effect(
         const isIdle =
           !snapshot.ready && Option.isNone(snapshot.activePid) && !snapshot.restartScheduled;
         if (isIdle) {
-          const refused = yield* Ref.get(ownershipRefusedRef);
+          const refused = yield* Ref.get(refusedInstanceRef);
           if (Option.isSome(refused) && refused.value === existingInstance.id) return;
           yield* logWslBackendInfo("retrying idle WSL backend", { id: existingInstance.id });
           yield* Ref.set(preflightErrorRef, Option.none());
@@ -190,7 +213,7 @@ export const layer = Layer.effect(
       }
 
       yield* Ref.set(preflightErrorRef, Option.none());
-      yield* Ref.set(ownershipRefusedRef, Option.none());
+      yield* Ref.set(refusedInstanceRef, Option.none());
 
       if (Option.isSome(existingId)) {
         yield* logWslBackendInfo("tearing down WSL backend", { id: existingId.value });

@@ -6,11 +6,12 @@
  */
 import * as NodeModule from "node:module";
 
-import { ManagedPolicyDocument, type ManagedPolicySummary } from "@t3tools/contracts";
+import { ManagedPolicyDocument, type ManagedPolicySummary } from "@t3tools/contracts/managedPolicy";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
-import * as Crypto from "effect/Crypto";
+import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Hex from "effect/encoding/Hex";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -23,6 +24,7 @@ import {
   layerWindowsRegistry,
   readManagedPolicy,
   readManagedPolicyFile,
+  resolveRemotePolicy,
 } from "@t3tools/shared/managedPolicyFile";
 
 import { telemetryChannel } from "../config.ts";
@@ -53,9 +55,10 @@ export const loadedPolicy = Effect.fn("ManagedPolicy.loadedPolicy")(function* (
 ) {
   if (policy.document === undefined) return null;
   const json = yield* encodeDocumentJson(policy.document).pipe(Effect.orDie);
-  const digest = yield* (yield* Crypto.Crypto)
-    .digest("SHA-256", new TextEncoder().encode(json))
-    .pipe(Effect.orDie);
+  const digest = yield* (yield* Digest.Digest).digest(
+    Digest.sha256,
+    new TextEncoder().encode(json),
+  );
   return {
     source: policy.path,
     organization: policy.document.organization,
@@ -69,16 +72,45 @@ export const loadedPolicy = Effect.fn("ManagedPolicy.loadedPolicy")(function* (
  */
 export function deniedBy(
   policy: Pick<ManagedPolicy["Service"], "document">,
-  capability: "webhookTasks" | "telemetry",
+  capability: "webhookTasks" | "telemetry" | "previewTunnel" | "worktreeLayoutCommands",
 ): string | undefined {
   return policy.document?.limits?.[capability] === false ? policy.document.organization : undefined;
 }
 
+/**
+ * Settings since removed. A policy that locked one off still applies: links and the MCP gateway
+ * become limits, and Simlock pools a locked empty list.
+ */
+const withRetiredSettings = (document: ManagedPolicyDocument): ManagedPolicyDocument => {
+  const {
+    linkedEnvironmentsEnabled: links,
+    mcpGatewayEnabled: gateway,
+    simlockDeviceHostsEnabled: simlock,
+    ...settings
+  } = document.settings ?? {};
+  if (links === undefined && gateway === undefined && simlock === undefined) return document;
+  const lockedOff = (entry: typeof links) => entry?.locked === true && entry.value === false;
+  const limits = {
+    ...(lockedOff(links) ? { linkedEnvironments: false } : {}),
+    ...(lockedOff(gateway) ? { mcpGateway: false } : {}),
+    ...document.limits,
+  };
+  return {
+    ...document,
+    settings: {
+      ...settings,
+      ...(lockedOff(simlock) ? { simlockDeviceHosts: { value: [], locked: true } } : {}),
+    },
+    ...(Object.keys(limits).length === 0 ? {} : { limits }),
+  };
+};
+
 /** Build the service from a decoded document; fails when the document cannot be enforced. */
 export const fromDocument = Effect.fn("ManagedPolicy.fromDocument")(function* (
   path: string,
-  document: ManagedPolicyDocument | undefined,
+  input: ManagedPolicyDocument | undefined,
 ) {
+  const document = input === undefined ? undefined : withRetiredSettings(input);
   if (document === undefined) {
     return ManagedPolicy.of({
       path,
@@ -134,6 +166,10 @@ function summarizeLimits(
     webhookTasks,
     telemetry,
     browserCookieImport,
+    previewTunnel,
+    worktreeLayoutCommands,
+    linkedEnvironments,
+    mcpGateway,
     providers,
     updates,
   } = document.limits ?? {};
@@ -145,6 +181,10 @@ function summarizeLimits(
     ...(webhookTasks === undefined ? {} : { webhookTasks }),
     ...(telemetry === undefined ? {} : { telemetry }),
     ...(browserCookieImport === undefined ? {} : { browserCookieImport }),
+    ...(previewTunnel === undefined ? {} : { previewTunnel }),
+    ...(worktreeLayoutCommands === undefined ? {} : { worktreeLayoutCommands }),
+    ...(linkedEnvironments === undefined ? {} : { linkedEnvironments }),
+    ...(mcpGateway === undefined ? {} : { mcpGateway }),
     ...(providers?.allowedDrivers === undefined && Object.keys(lockedInstanceFields).length === 0
       ? {}
       : {
@@ -166,9 +206,14 @@ function summarizeLimits(
   };
 }
 
+const checkRemote = (document: ManagedPolicyDocument) => fromDocument("remote", document);
+
 /** Read and validate the policy at `path`; a missing file means no policy. */
 export const load = Effect.fn("ManagedPolicy.load")(function* (path: string) {
-  return yield* fromDocument(path, yield* readManagedPolicyFile(path));
+  const document = yield* readManagedPolicyFile(path);
+  if (document === undefined) return yield* fromDocument(path, undefined);
+  const found = yield* resolveRemotePolicy({ source: path, document }, checkRemote, false);
+  return yield* fromDocument(found.source, found.document);
 });
 
 const make = Effect.gen(function* () {
@@ -184,7 +229,11 @@ const make = Effect.gen(function* () {
   const policy = yield* Option.match(devPath, {
     onSome: load,
     onNone: () =>
-      readManagedPolicy(platform).pipe(
+      readManagedPolicy(
+        platform,
+        [...ManagedProviders.knownDriverLabels().map(({ driver }) => driver), "grok"],
+        checkRemote,
+      ).pipe(
         Effect.flatMap((found) =>
           fromDocument(found?.source ?? managedPolicyPath(platform), found?.document),
         ),
@@ -205,9 +254,10 @@ const make = Effect.gen(function* () {
 const requireForFfi = NodeModule.createRequire(import.meta.url);
 
 export const layer = Layer.effect(ManagedPolicy, make).pipe(
-  Layer.provide(
+  Layer.provide([
     layerWindowsRegistry(async () => requireForFfi("ffi-rs") as typeof import("ffi-rs")),
-  ),
+    FetchHttpClient.layer,
+  ]),
 );
 
 /** A policy for tests; `undefined` means unmanaged. */

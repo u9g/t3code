@@ -30,6 +30,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
+import * as ServerConfig from "../config.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import { parseGitfileTarget } from "../project/worktreeContainer.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -522,6 +523,16 @@ export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function* 
   const declaredSubmodules: DeclaredSubmodules = (filePath) => Cache.get(declarations, filePath);
   const { realPath, ownsHistory } = yield* folderProbes(declaredSubmodules);
   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
+  const serverConfig = Option.getOrUndefined(
+    yield* Effect.serviceOption(ServerConfig.ServerConfig),
+  );
+  // The scratch root holds unrelated per-thread folders, not repositories of one project.
+  if (serverConfig !== undefined) {
+    const scratchRoot = ServerConfig.scratchFolderRoot(serverConfig.baseDir, path);
+    if (root === scratchRoot || (yield* realPath(root)) === (yield* realPath(scratchRoot))) {
+      return [];
+    }
+  }
   const ignored = (
     parseT3ProjectFile(
       yield* readRegularFile(path.join(root, T3_PROJECT_FILE_NAME)).pipe(
@@ -620,6 +631,7 @@ export const sameProjectFolders = (
 const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const serverConfig = yield* Effect.serviceOption(ServerConfig.ServerConfig);
   const projects = yield* ProjectStore.ProjectStoreV2;
   const taskFolders = yield* TaskFolderStore.TaskFolderStore;
   const git = yield* GitVcsDriver.GitVcsDriver;
@@ -647,11 +659,15 @@ const make = Effect.gen(function* () {
   const foldersOf = (project: {
     readonly workspaceRoot: string;
     readonly trackedFolders: ReadonlyArray<ProjectTrackedFolder>;
-  }) =>
-    projectFolders(project).pipe(
+  }) => {
+    const read = projectFolders(project).pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),
     );
+    return Option.isSome(serverConfig)
+      ? read.pipe(Effect.provideService(ServerConfig.ServerConfig, serverConfig.value))
+      : read;
+  };
 
   // `identity` is `root` in the checkout the thread's was made from: it names the same submodule
   // in every worktree. `budget` is shared by one listing: a `.gitmodules` file is untrusted, and

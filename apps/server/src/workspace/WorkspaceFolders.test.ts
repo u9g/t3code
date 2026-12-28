@@ -563,6 +563,27 @@ it.layer(NodeServices.layer)("WorkspaceFolders", (it) => {
     }),
   );
 
+  it.effect("does not discover repositories inside the server scratch root", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const serverConfig = yield* ServerConfig.ServerConfig;
+      const scratchRoot = ServerConfig.scratchFolderRoot(serverConfig.baseDir, path);
+      yield* fileSystem.makeDirectory(path.join(scratchRoot, "2026-12-28-chat", "repo", ".git"), {
+        recursive: true,
+      });
+
+      const found = yield* WorkspaceFolders.discoverFolders(scratchRoot);
+      assert.deepEqual(found, []);
+    }).pipe(
+      Effect.provide(
+        ServerConfig.layerTest(process.cwd(), { prefix: "workspace-folders-scratch-" }).pipe(
+          Layer.provideMerge(NodeServices.layer),
+        ),
+      ),
+    ),
+  );
+
   it.effect("skips ignored packages and reads each .gitmodules once per discovery", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

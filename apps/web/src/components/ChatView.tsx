@@ -4863,10 +4863,14 @@ export default function ChatView(props: ChatViewProps) {
                                 terminalOpen={Boolean(terminalUiState.terminalOpen)}
                                 gitCwd={gitCwd}
                                 pullRequestProjectId={
-                                  supportsPullRequests ? (activeProject?.id ?? null) : null
+                                  supportsPullRequests && !activeProjectIsScratch
+                                    ? (activeProject?.id ?? null)
+                                    : null
                                 }
                                 pullRequestRepository={
-                                  supportsPullRequests ? activeProjectRepository : null
+                                  supportsPullRequests && !activeProjectIsScratch
+                                    ? activeProjectRepository
+                                    : null
                                 }
                                 threadPullRequests={
                                   (activeThreadShell ?? activeThread)?.pullRequests

@@ -1035,6 +1035,64 @@ it.effect("bumps topologyRevision even when interrupted after a durable project 
 );
 
 it.effect(
+  "never discovers repositories under the scratch root and clears stale discovered ones",
+  () =>
+    Effect.gen(function* () {
+      const eventSink = yield* EventSink.EventSinkV2;
+      const cleared = yield* Deferred.make<void>();
+      const observedSink = EventSink.EventSinkV2.of({
+        ...eventSink,
+        commitProjectCommand: (input) =>
+          Effect.gen(function* () {
+            const result = yield* eventSink.commitProjectCommand(input);
+            if (input.commandId.startsWith("project-folders:")) {
+              yield* Deferred.succeed(cleared, undefined);
+            }
+            return result;
+          }),
+      });
+      const service = yield* ProjectService.make.pipe(
+        Effect.provideService(EventSink.EventSinkV2, observedSink),
+      );
+      const sql = yield* SqlClient.SqlClient;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const serverConfig = yield* ServerConfig.ServerConfig;
+      const scratchRoot = ServerConfig.scratchFolderRoot(serverConfig.baseDir, path);
+      const scratchClone = path.join(scratchRoot, "2026-12-28-chat", "repo");
+      yield* fileSystem.makeDirectory(path.join(scratchClone, ".git"), { recursive: true });
+
+      const projectId = ProjectId.make("project:scratch");
+      const created = yield* service.create({
+        commandId: CommandId.make("command:scratch:create"),
+        projectId,
+        title: "No project",
+        workspaceRoot: scratchRoot,
+      });
+      assert.deepEqual(created.trackedFolders, []);
+
+      // Simulate an existing DB row that accumulated discovered scratch clones from an older build.
+      const stale = JSON.stringify([{ path: scratchClone, name: "repo", discovered: true }]);
+      yield* sql`
+        UPDATE projection_projects
+        SET tracked_folders_json = ${stale}
+        WHERE project_id = ${projectId}
+      `;
+
+      yield* TestClock.adjust("31 seconds");
+      yield* service.getById(projectId);
+      yield* Deferred.await(cleared);
+
+      const rows = yield* sql<{ readonly tracked_folders_json: string }>`
+        SELECT tracked_folders_json
+        FROM projection_projects
+        WHERE project_id = ${projectId}
+      `;
+      assert.equal(rows[0]?.tracked_folders_json, "[]");
+    }).pipe(Effect.provide(layerProjectServiceDependencies)),
+);
+
+it.effect(
   "advances topologyRevision only after real commits, never during beforeCommit or on failed writes",
   () =>
     Effect.gen(function* () {

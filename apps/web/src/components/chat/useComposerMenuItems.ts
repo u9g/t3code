@@ -169,6 +169,7 @@ export function useComposerMenuItems({
   const pullRequestListTargets =
     composerTriggerKind !== "pull-request" ||
     pullRequestProjectId === null ||
+    pullRequestRepository === null ||
     (pullRequestTextQuery !== null && settledPullRequestTextQuery === null)
       ? EMPTY_PULL_REQUEST_LIST_TARGETS
       : [

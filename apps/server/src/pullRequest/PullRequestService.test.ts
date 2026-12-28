@@ -18,6 +18,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as HttpClient from "effect/http/HttpClient";
@@ -37,6 +38,7 @@ import {
   type ProviderChangeRequest,
   type PullRequestProviderApi,
 } from "@t3tools/source-control-core/server/PullRequestProvider";
+import * as ServerConfig from "../config.ts";
 import { makePullRequestServiceHarness } from "../../testkit/PullRequestServiceHarness.ts";
 import { resolveTarget } from "./pullRequestTarget.ts";
 
@@ -331,6 +333,68 @@ it.effect(
       // A pull request named by number alone has no one repository to default to.
       assert.notExists((yield* service.addressedProject("p1" as ProjectId))?.repositoryIdentity);
     }),
+);
+
+it.effect(
+  "skips the scratch project when listing while still reading linked PRs on public hosts",
+  () =>
+    Effect.gen(function* () {
+      const serverConfig = yield* ServerConfig.ServerConfig;
+      const path = yield* Path.Path;
+      const scratchRoot = ServerConfig.scratchFolderRoot(serverConfig.baseDir, path);
+      const scratchClone = path.join(scratchRoot, "2026-12-28-chat", "repo");
+      const identityOf = (repository: string) =>
+        project({ id: "x", title: "x", workspaceRoot: "/x", repository }).repositoryIdentity!;
+      const listCalls: Array<string> = [];
+      const summaryCalls: Array<string> = [];
+      const service = yield* makeService({
+        projects: [
+          {
+            ...project({ id: "scratch", title: "No project", workspaceRoot: scratchRoot }),
+            trackedFolders: [{ name: "repo", path: scratchClone, discovered: true }],
+          },
+        ],
+        providers: [
+          fakePullRequestProvider(SourceControlProviderKind.make("github"), {
+            readsPublicHostWithoutCheckout: true,
+            listChangeRequests: ({ repository }) =>
+              Effect.sync(() => {
+                listCalls.push(repository);
+                return { items: [], truncated: false, continues: false };
+              }),
+            getChangeRequestSummary: ({ repository, number }) =>
+              Effect.sync(() => {
+                summaryCalls.push(`${repository}#${number}`);
+                return {
+                  ...changeRequest(number, "2026-07-02T00:00:00Z"),
+                  state: "open",
+                };
+              }),
+          }),
+        ],
+        resolveRepositoryIdentity: (cwd) =>
+          Effect.succeed(cwd === scratchClone ? identityOf("acme/web") : null),
+      });
+
+      const listed = yield* service.list({ state: "all", projectId: "scratch" as ProjectId });
+      assert.deepStrictEqual(listed.entries, []);
+      assert.deepStrictEqual(listCalls, []);
+
+      const summary = yield* service.summary({
+        projectId: "scratch" as ProjectId,
+        host: "github.com",
+        repository: "acme/web",
+        number: 1581,
+      });
+      assert.equal(summary.number, 1581);
+      assert.deepStrictEqual(summaryCalls, ["acme/web#1581"]);
+    }).pipe(
+      Effect.provide(
+        ServerConfig.layerTest(process.cwd(), { prefix: "pr-service-scratch-" }).pipe(
+          Layer.provideMerge(NodeServices.layer),
+        ),
+      ),
+    ),
 );
 
 it.effect("lists GitHub Enterprise PRs for a stored unknown repository after host discovery", () =>

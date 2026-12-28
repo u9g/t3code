@@ -2429,3 +2429,32 @@ it("a captain's thread search can still be closed once a nested thread ends and 
   await find.click();
   await expect.element(list.getByRole("searchbox")).not.toBeInTheDocument();
 });
+
+it("typing # in a project without a repository does not query pullRequests.list", async () => {
+  const thread = threadWithHistory("composer-hash-no-repo", 1);
+  const listCalls: Array<unknown> = [];
+  using _environment = installFakeEnvironment([thread], {
+    scratchWorkspaceRoot: "/workspace/render",
+  });
+  using _rpc = answerRpc(WS_METHODS.pullRequestsList, (input) => {
+    listCalls.push(input);
+    return Effect.succeed({ entries: [], providers: [], errors: [], nextCursors: {} });
+  });
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await insertText("#agents-internal");
+
+  await expect
+    .element(page.getByText("Pull requests are not available for this project.").last())
+    .toBeVisible();
+  {
+    using _timers = fakeTimers();
+    await act(() => {
+      vi.advanceTimersByTime(250);
+    });
+  }
+  expect(listCalls).toEqual([]);
+});

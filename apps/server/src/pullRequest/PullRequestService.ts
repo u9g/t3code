@@ -11,8 +11,9 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Function from "effect/Function";
 import * as Layer from "effect/Layer";
-import * as PubSub from "effect/PubSub";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
@@ -92,6 +93,7 @@ import { mergeListSlices, parseResumePoint } from "../sourceControl/mergedListPa
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 
 import * as ProjectService from "../project/ProjectService.ts";
+import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as PullRequestFilesViewed from "../persistence/PullRequestFilesViewed.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
@@ -991,6 +993,16 @@ const make = Effect.gen(function* () {
     registry.loaded().find((provider) => provider.kind === kind)?.unavailableRequirement;
   const toPullRequestError = toPullRequestErrorWith(requirementOf);
   const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const serverConfig = yield* Effect.serviceOption(ServerConfig.ServerConfig);
+  const path = yield* Effect.serviceOption(Path.Path);
+  const scratchRoot =
+    Option.isSome(serverConfig) && Option.isSome(path)
+      ? ServerConfig.scratchFolderRoot(serverConfig.value.baseDir, path.value)
+      : null;
+  const isScratchShell = (project: OrchestrationProjectShell) =>
+    scratchRoot !== null &&
+    Option.isSome(path) &&
+    path.value.resolve(project.workspaceRoot) === scratchRoot;
   const projects = yield* ProjectService.ProjectService;
   const repositoryIdentities = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
   const sourceControlProviders = yield* SourceControlProviderRegistry.SourceControlProviderRegistry;
@@ -1238,7 +1250,7 @@ const make = Effect.gen(function* () {
   ): Effect.fn.Return<WorkspaceProjects, PullRequestError> {
     const topologyBefore = yield* projects.topologyRevision;
     syncTopologyRevision(topologyBefore);
-    const rawShells = yield* (
+    const rawShells = (yield* (
       filter.projectId === undefined
         ? projects.listShells(
             filter.projectIds === undefined ? undefined : { projectIds: filter.projectIds },
@@ -1253,7 +1265,7 @@ const make = Effect.gen(function* () {
             cause: error,
           }),
       ),
-    );
+    )).filter((project) => !isScratchShell(project));
     const withIdentities = yield* Effect.forEach(
       rawShells,
       (project) =>

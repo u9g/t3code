@@ -1570,67 +1570,65 @@ it.live("notifyOnCompletion wakes the caller after a restart resumes the launche
 );
 
 it.effect("a launch with MCP servers starts only on a provider that gives them to its agent", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
-      const providers: ServerProvider[] = ["claudeAgent", "codex"].map((driver) => ({
-        instanceId: ProviderInstanceId.make(driver),
-        driver: ProviderDriverKind.make(driver),
-        enabled: true,
-        installed: true,
-        status: "ready",
-        version: null,
-        auth: { status: "authenticated" },
-        checkedAt: "2026-01-01T00:00:00Z",
-        models: [{ slug: "test-model", name: "Test Model", isCustom: false, capabilities: null }],
-        slashCommands: [],
-        skills: [],
-      }));
-      const mcpServers = {
-        gem: {
-          type: "http" as const,
-          url: "http://127.0.0.1:7341/mcp",
-          headers: { Authorization: "Bearer gem-token" },
-        },
-      };
-      const { projectId, call } = yield* clientLaunchHarness({
-        runtimeModeCeiling: "full-access",
-        launched,
-        providers,
-      });
-      const launch = (instanceId: string) =>
-        call("t3_thread_launch", {
-          title: "Fix",
-          projectId,
-          modelSelection: { instanceId: ProviderInstanceId.make(instanceId), model: "test-model" },
-          mcpServers,
-        }).pipe(Effect.map((results) => results.at(-1)?.result));
-
-      yield* launch("claudeAgent");
-      expect(launched.map((entry) => entry.mcpServers)).toEqual([mcpServers]);
-
-      expect(yield* launch("codex")).toMatchObject({
-        code: "invalid_request",
-        message: "This thread has MCP servers of its own, which codex cannot use. Run it on Claude.",
-      });
-      expect(yield* launch("missing")).toMatchObject({ code: "invalid_request" });
-      expect(launched).toHaveLength(1);
-
-      const limited = yield* clientLaunchHarness({
-        runtimeModeCeiling: "auto-accept-edits",
-        launched,
-        providers,
-      });
-      const refused = yield* limited.call("t3_thread_launch", {
+  Effect.gen(function* () {
+    const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
+    const providers: ServerProvider[] = ["claudeAgent", "codex"].map((driver) => ({
+      instanceId: ProviderInstanceId.make(driver),
+      driver: ProviderDriverKind.make(driver),
+      enabled: true,
+      installed: true,
+      status: "ready",
+      version: null,
+      auth: { status: "authenticated" },
+      checkedAt: "2026-01-01T00:00:00Z",
+      models: [{ slug: "test-model", name: "Test Model", isCustom: false, capabilities: null }],
+      slashCommands: [],
+      skills: [],
+    }));
+    const mcpServers = {
+      gem: {
+        type: "http" as const,
+        url: "http://127.0.0.1:7341/mcp",
+        headers: { Authorization: "Bearer gem-token" },
+      },
+    };
+    const { projectId, call } = yield* clientLaunchHarness({
+      runtimeModeCeiling: "full-access",
+      launched,
+      providers,
+    });
+    const launch = (instanceId: string) =>
+      call("t3_thread_launch", {
         title: "Fix",
-        projectId: limited.projectId,
-        modelSelection: { instanceId: ProviderInstanceId.make("claudeAgent"), model: "test-model" },
+        projectId,
+        modelSelection: { instanceId: ProviderInstanceId.make(instanceId), model: "test-model" },
         mcpServers,
-      });
-      expect(refused.at(-1)?.result).toMatchObject({ code: "capability_denied" });
-      expect(launched).toHaveLength(1);
-    }),
-  ),
+      }).pipe(Effect.map((results) => results.at(-1)?.result));
+
+    yield* launch("claudeAgent");
+    expect(launched.map((entry) => entry.mcpServers)).toEqual([mcpServers]);
+
+    expect(yield* launch("codex")).toMatchObject({
+      code: "invalid_request",
+      message: "This thread has MCP servers of its own, which codex cannot use. Run it on Claude.",
+    });
+    expect(yield* launch("missing")).toMatchObject({ code: "invalid_request" });
+    expect(launched).toHaveLength(1);
+
+    const limited = yield* clientLaunchHarness({
+      runtimeModeCeiling: "auto-accept-edits",
+      launched,
+      providers,
+    });
+    const refused = yield* limited.call("t3_thread_launch", {
+      title: "Fix",
+      projectId: limited.projectId,
+      modelSelection: { instanceId: ProviderInstanceId.make("claudeAgent"), model: "test-model" },
+      mcpServers,
+    });
+    expect(refused.at(-1)?.result).toMatchObject({ code: "capability_denied" });
+    expect(launched).toHaveLength(1);
+  }),
 );
 
 it("advertises mcpServers, which `t3 thread start --mcp-config` checks for before launching", () => {

@@ -3760,45 +3760,6 @@ function normalizeClaudeSessionTitle(title: string | null | undefined): string |
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function makeProviderThread(input: {
-  readonly idAllocator: IdAllocator.IdAllocatorV2["Service"];
-  readonly driver: ProviderDriverKind;
-  readonly providerInstanceId: ProviderInstanceId;
-  readonly appThreadId: OrchestrationV2ProviderThread["appThreadId"];
-  readonly ownerNodeId?: OrchestrationV2ProviderThread["ownerNodeId"];
-  readonly providerSessionId: OrchestrationV2ProviderThread["providerSessionId"];
-  readonly nativeThreadId: string;
-  readonly forkedFrom?: NonNullable<OrchestrationV2ProviderThread["forkedFrom"]>;
-  readonly nativeMetadata?: NonNullable<OrchestrationV2ProviderThread["nativeMetadata"]>;
-  readonly now: DateTime.Utc;
-}): OrchestrationV2ProviderThread {
-  return {
-    id: input.idAllocator.derive.providerThread({
-      driver: input.driver,
-      nativeThreadId: input.nativeThreadId,
-    }),
-    driver: input.driver,
-    providerInstanceId: input.providerInstanceId,
-    providerSessionId: input.providerSessionId,
-    appThreadId: input.appThreadId,
-    ownerNodeId: input.ownerNodeId ?? null,
-    nativeThreadRef: {
-      driver: input.driver,
-      nativeId: input.nativeThreadId,
-      strength: "strong",
-    },
-    nativeConversationHeadRef: null,
-    status: "idle",
-    firstRunOrdinal: null,
-    lastRunOrdinal: null,
-    handoffIds: [],
-    forkedFrom: input.forkedFrom ?? null,
-    ...(input.nativeMetadata === undefined ? {} : { nativeMetadata: input.nativeMetadata }),
-    createdAt: input.now,
-    updatedAt: input.now,
-  };
-}
-
 const decodeClaudeTranscriptLine = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ type: Schema.String })),
 );
@@ -7596,6 +7557,44 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
   // A Claude Cloud instance runs on this adapter too, so inside it the name
   // stands for the instance's driver.
   const CLAUDE_PROVIDER = adapterOptions.driverKind ?? CLAUDE_AGENT_PROVIDER;
+  function makeProviderThread(input: {
+    readonly idAllocator: IdAllocator.IdAllocatorV2["Service"];
+    readonly providerInstanceId: ProviderInstanceId;
+    readonly appThreadId: OrchestrationV2ProviderThread["appThreadId"];
+    readonly ownerNodeId?: OrchestrationV2ProviderThread["ownerNodeId"];
+    readonly providerSessionId: OrchestrationV2ProviderThread["providerSessionId"];
+    readonly nativeThreadId: string;
+    readonly forkedFrom?: NonNullable<OrchestrationV2ProviderThread["forkedFrom"]>;
+    readonly nativeMetadata?: NonNullable<OrchestrationV2ProviderThread["nativeMetadata"]>;
+    readonly now: DateTime.Utc;
+  }): OrchestrationV2ProviderThread {
+    return {
+      id: input.idAllocator.derive.providerThread({
+        driver: CLAUDE_PROVIDER,
+        nativeThreadId: input.nativeThreadId,
+      }),
+      driver: CLAUDE_PROVIDER,
+      providerInstanceId: input.providerInstanceId,
+      providerSessionId: input.providerSessionId,
+      appThreadId: input.appThreadId,
+      ownerNodeId: input.ownerNodeId ?? null,
+      nativeThreadRef: {
+        driver: CLAUDE_PROVIDER,
+        nativeId: input.nativeThreadId,
+        strength: "strong",
+      },
+      nativeConversationHeadRef: null,
+      status: "idle",
+      firstRunOrdinal: null,
+      lastRunOrdinal: null,
+      handoffIds: [],
+      forkedFrom: input.forkedFrom ?? null,
+      ...(input.nativeMetadata === undefined ? {} : { nativeMetadata: input.nativeMetadata }),
+      createdAt: input.now,
+      updatedAt: input.now,
+    };
+  }
+
   const capabilities = adapterOptions.capabilities ?? ClaudeProviderCapabilities;
   const transport = adapterOptions.transport ?? "local";
   // A fresh local CLI writes its session at init. Cloud allocates its session before the query.
@@ -20432,7 +20431,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               }
               const providerThread = makeProviderThread({
                 idAllocator,
-                driver: CLAUDE_PROVIDER,
                 providerInstanceId: adapterOptions.instanceId,
                 appThreadId: threadInput.threadId,
                 providerSessionId: input.providerSessionId,
@@ -21146,7 +21144,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   providerThread: {
                     ...makeProviderThread({
                       idAllocator,
-                      driver: CLAUDE_PROVIDER,
                       providerInstanceId: adapterOptions.instanceId,
                       appThreadId: rollbackInput.providerThread.appThreadId,
                       ...(rollbackInput.providerThread.ownerNodeId === null
@@ -21253,7 +21250,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 forkInput.sourceProviderThread.nativeMetadata?.claudeAttachmentBudget;
               return makeProviderThread({
                 idAllocator,
-                driver: CLAUDE_PROVIDER,
                 providerInstanceId: adapterOptions.instanceId,
                 appThreadId: forkInput.targetThreadId,
                 ownerNodeId: forkInput.ownerNodeId ?? null,

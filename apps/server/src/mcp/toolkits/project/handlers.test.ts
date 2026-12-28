@@ -810,7 +810,7 @@ it.effect("a launch retried with the same clientRequestId replays the first one"
 it.effect("a launch on a provider alone starts with the model the composer picks for it", () =>
   Effect.gen(function* () {
     const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
-    const { projectId, modelSelection, dependencies } = clientLaunchHarness({
+    const { projectId, modelSelection, call } = yield* clientLaunchHarness({
       runtimeModeCeiling: "full-access",
       providers: [
         {
@@ -826,19 +826,11 @@ it.effect("a launch on a provider alone starts with the model the composer picks
       ] as unknown as readonly ServerProvider[],
       launched,
     });
-    const toolkit = yield* ProjectToolkit.pipe(
-      Effect.provide(
-        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
-      ),
-    );
     const launch = (input: {
       readonly providerInstanceId: ProviderInstanceId;
       readonly modelSelection?: ModelSelection;
     }) =>
-      toolkit.handle("t3_thread_launch", { title: "Fix", projectId, ...input }).pipe(
-        Stream.unwrap,
-        Stream.runCollect,
-        Effect.provide(dependencies),
+      call("t3_thread_launch", { title: "Fix", projectId, ...input }).pipe(
         Effect.map((results) => results.at(-1)?.result),
       );
 

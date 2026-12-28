@@ -76,8 +76,7 @@ export class ScratchProjectError extends Schema.TaggedError<ScratchProjectError>
 }
 
 /** Where No project threads keep their folders, whether or not this T3 home allows them. */
-export const scratchFolderRoot = (baseDir: string, path: Path.Path) =>
-  path.resolve(baseDir, "scratch");
+export const scratchFolderRoot = ServerConfig.scratchFolderRoot;
 
 // The receipt of this command is what identifies the No project after its folder moved.
 const scratchProjectCommandId = (projectId: string) =>

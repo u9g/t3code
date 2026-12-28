@@ -3,21 +3,14 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { parseSlackMessageLink, type SlackMessageLink } from "@t3tools/shared/slackMessageLinks";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Socket from "effect/socket/Socket";
 
 import { upstreamWebSocketConstructor } from "../device/DeviceHubProxy.ts";
-
-// Chromium records the port it was started with here; the App Store build of Slack is sandboxed.
-const SLACK_PROFILE_DIRS = [
-  "Library/Containers/com.tinyspeck.slackmacgap/Data/Library/Application Support/Slack",
-  "Library/Application Support/Slack",
-];
 
 // Runs in Slack's own page, so the API calls are same-origin and carry the session cookie; the
 // client keeps each workspace's token in localStorage.
@@ -131,28 +124,40 @@ const evaluateInPage = Effect.fn("slack.evaluateInPage")(
   Effect.provide(upstreamWebSocketConstructor),
 );
 
-const readSlackMessage = Effect.fn("slack.readMessage")(function* (link: SlackMessageLink) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const httpClient = yield* HttpClient.HttpClient;
-  const home = yield* HostProcess.HomeDirectory;
-  const activePort = yield* Effect.firstSuccessOf(
-    SLACK_PROFILE_DIRS.map((dir) =>
-      fileSystem.readFileString(path.join(home, dir, "DevToolsActivePort")),
-    ),
+const findSlackDebugger = Effect.fn("slack.findDebugger")(function* () {
+  if ((yield* HostProcess.Platform) !== "darwin") return null;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  // Reading DevToolsActivePort in Slack's sandbox prompts for macOS app-data access.
+  // Cap inherited descriptors as in PortScanner so lsof doesn't close millions of unused fds.
+  const listeners = yield* spawner.string(
+    ChildProcess.make("/bin/sh", [
+      "-c",
+      "ulimit -n 256; exec /usr/sbin/lsof -nP -a -c '/^Slack$/' -iTCP@127.0.0.1 -sTCP:LISTEN -Fn",
+    ]),
   );
-  const targets = yield* httpClient
-    .execute(HttpClientRequest.get(`http://127.0.0.1:${activePort.split("\n")[0]}/json`))
-    .pipe(
+  for (const [, port] of listeners.matchAll(/^n127\.0\.0\.1:(\d+)$/gm)) {
+    const host = `127.0.0.1:${port}`;
+    const targets = yield* HttpClient.get(`http://${host}/json`).pipe(
       Effect.flatMap(HttpClientResponse.filterStatusOk),
       Effect.flatMap(HttpClientResponse.schemaBodyJson(Targets)),
+      Effect.orElseSucceed(() => []),
     );
-  const page = targets.find(
-    (target) => target.type === "page" && target.url.startsWith("https://app.slack.com/client"),
-  );
-  if (page?.webSocketDebuggerUrl === undefined) return null;
+    const page = targets.find(
+      (target) =>
+        target.type === "page" &&
+        target.url.startsWith("https://app.slack.com/client") &&
+        target.webSocketDebuggerUrl?.startsWith(`ws://${host}/`),
+    );
+    if (page?.webSocketDebuggerUrl) return page.webSocketDebuggerUrl;
+  }
+  return null;
+});
+
+const readSlackMessage = Effect.fn("slack.readMessage")(function* (link: SlackMessageLink) {
+  const debuggerUrl = yield* findSlackDebugger();
+  if (debuggerUrl === null) return null;
   const evaluation = yield* evaluateInPage(
-    page.webSocketDebuggerUrl,
+    debuggerUrl,
     `(${READ_MESSAGE})(${encodeJson(link)})`,
   ).pipe(Effect.flatMap(decodeEvaluation));
   const message = evaluation.result.result.value;

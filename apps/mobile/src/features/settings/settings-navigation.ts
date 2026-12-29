@@ -1,4 +1,4 @@
-import type { NavigationState, PartialState } from "@react-navigation/native";
+import type { NavigationAction, NavigationState, PartialState } from "@react-navigation/native";
 
 import {
   dispatchRootStackReset,
@@ -6,6 +6,7 @@ import {
   rootStackState,
   type RootStackNavigation,
 } from "../../lib/root-stack-reset";
+import { threadSelectionDeferral } from "../layout/deferred-navigation";
 
 type RootParams = ReactNavigation.RootParamList;
 
@@ -91,13 +92,50 @@ export function settingsNavigationState<State extends { readonly routes: readonl
   return { ...state, index: routes.length - 1, routes };
 }
 
-/** Opens one Settings page in the Settings tab, from anywhere outside it. */
+/**
+ * A Settings link opened while the app runs resets the root stack the way the Settings tab
+ * does. React Navigation's default action pushes the linked route over whatever is open.
+ */
+export function settingsLinkAction(
+  link: PartialState<NavigationState>,
+  current: NavigationState | undefined,
+) {
+  const top = link.routes.at(-1);
+  if (!current || !top || top.state || !isSettingsRoute(top.name)) return undefined;
+  const page = top.name === "Settings" ? undefined : (top.name as SettingsPageName);
+  return {
+    type: "RESET" as const,
+    payload: settingsNavigationState(current, page, top.params),
+    target: current.key,
+  };
+}
+
+/**
+ * Opens one Settings page in the Settings tab, from anywhere outside it. Waits for a native Back
+ * that is still running, since the page would replace Home in UIKit's stack and lose its own Back.
+ */
 export function openSettings<Name extends SettingsPageName>(
   navigation: RootStackNavigation,
   page: Name,
   ...[params]: SettingsPageArgs<Name>
 ) {
-  resetRootStack(navigation, (state) => settingsNavigationState(state, page, params));
+  threadSelectionDeferral.run(() =>
+    resetRootStack(navigation, (state) => settingsNavigationState(state, page, params)),
+  );
+}
+
+/**
+ * Opens a Settings page on top of the current one. `navigate` over the union of every page is
+ * past TypeScript's 25-member overload limit, so the name is checked here, one page at a time.
+ * The action is written out, as `CommonActions.navigate` builds it: importing that would pull
+ * react-native into this module's unit tests.
+ */
+export function pushSettingsPage<Name extends SettingsPageName>(
+  navigation: { readonly dispatch: (action: NavigationAction) => void },
+  page: Name,
+  ...[params]: SettingsPageArgs<Name>
+) {
+  navigation.dispatch({ type: "NAVIGATE", payload: { name: page, params } });
 }
 
 /**

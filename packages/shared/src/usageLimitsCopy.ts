@@ -51,10 +51,19 @@ export function cursorUsageWindowDetails(id: string, pool: LimitPool, resolve: M
     const used = formatUsd(spend.usedCents / 100);
     const limit = formatUsd(spend.limitCents / 100);
     const remaining = formatUsd(Math.max(0, spend.limitCents - spend.usedCents) / 100);
+    const individual =
+      spend.individualUsedCents === undefined
+        ? undefined
+        : formatUsd(spend.individualUsedCents / 100);
     return {
       id,
       label,
-      description: resolve(msg`${{ used }} of ${{ limit }} used · ${{ remaining }} left`),
+      description:
+        individual === undefined
+          ? resolve(msg`${{ used }} of ${{ limit }} used · ${{ remaining }} left`)
+          : resolve(
+              msg`${{ used }} of ${{ limit }} used · ${{ remaining }} left · you spent ${{ individual }}`,
+            ),
     };
   }
   const details = cursorUsageWindowDetailsBase(id, pool);

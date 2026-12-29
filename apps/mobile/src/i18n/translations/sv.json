@@ -8419,5 +8419,6 @@
   "82cc1c686c41c749": [["share"], " av turerna"],
   "c9aefa02806ffd96": "Turer per timme",
   "cd69e8e215d7aac8": "Teamets utgifter",
-  "2931bfb53e4b6744": [["used"], " av ", ["limit"], " använt · ", ["remaining"], " kvar"]
+  "2931bfb53e4b6744": [["used"], " av ", ["limit"], " använt · ", ["remaining"], " kvar"],
+  "d32c8d217c386b6e": [["used"], " av ", ["limit"], " använt · ", ["remaining"], " kvar · du har spenderat ", ["individual"]]
 }

@@ -13165,5 +13165,6 @@
   "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
   "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
   "cd69e8e215d7aac8": "Teamets utgifter",
-  "2931bfb53e4b6744": [["used"], " av ", ["limit"], " använt · ", ["remaining"], " kvar"]
+  "2931bfb53e4b6744": [["used"], " av ", ["limit"], " använt · ", ["remaining"], " kvar"],
+  "d32c8d217c386b6e": [["used"], " av ", ["limit"], " använt · ", ["remaining"], " kvar · du har spenderat ", ["individual"]]
 }

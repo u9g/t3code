@@ -8687,5 +8687,6 @@
   "82cc1c686c41c749": [["share"], " des tours"],
   "c9aefa02806ffd96": "Tours par heure",
   "cd69e8e215d7aac8": "Dépenses de l’équipe",
-  "2931bfb53e4b6744": [["used"], " dépensés sur ", ["limit"], " · Reste ", ["remaining"]]
+  "2931bfb53e4b6744": [["used"], " dépensés sur ", ["limit"], " · Reste ", ["remaining"]],
+  "d32c8d217c386b6e": [["used"], " dépensés sur ", ["limit"], " · Reste ", ["remaining"], " · vous avez dépensé ", ["individual"]]
 }

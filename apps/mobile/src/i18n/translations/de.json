@@ -8827,5 +8827,6 @@
   "82cc1c686c41c749": [["share"], " der Gesprächsrunden"],
   "c9aefa02806ffd96": "Gesprächsrunden pro Stunde",
   "cd69e8e215d7aac8": "Teamausgaben",
-  "2931bfb53e4b6744": [["used"], " von ", ["limit"], " verbraucht · ", ["remaining"], " übrig"]
+  "2931bfb53e4b6744": [["used"], " von ", ["limit"], " verbraucht · ", ["remaining"], " übrig"],
+  "d32c8d217c386b6e": [["used"], " von ", ["limit"], " verbraucht · ", ["remaining"], " übrig · du hast ", ["individual"], " ausgegeben"]
 }

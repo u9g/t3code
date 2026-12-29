@@ -7718,5 +7718,6 @@
   "82cc1c686c41c749": ["占总轮次的 ", ["share"]],
   "c9aefa02806ffd96": "每小时轮次",
   "cd69e8e215d7aac8": "团队支出",
-  "2931bfb53e4b6744": ["已用 ", ["used"], "，总额 ", ["limit"], " · 剩余 ", ["remaining"]]
+  "2931bfb53e4b6744": ["已用 ", ["used"], "，总额 ", ["limit"], " · 剩余 ", ["remaining"]],
+  "d32c8d217c386b6e": ["已用 ", ["used"], "，总额 ", ["limit"], " · 剩余 ", ["remaining"], " · 你已使用 ", ["individual"]]
 }

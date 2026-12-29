@@ -13393,5 +13393,6 @@
   "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
   "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
   "cd69e8e215d7aac8": "Gastos da equipe",
-  "2931bfb53e4b6744": [["used"], " de ", ["limit"], " gastos · Restam ", ["remaining"]]
+  "2931bfb53e4b6744": [["used"], " de ", ["limit"], " gastos · Restam ", ["remaining"]],
+  "d32c8d217c386b6e": [["used"], " de ", ["limit"], " gastos · Restam ", ["remaining"], " · você gastou ", ["individual"]]
 }

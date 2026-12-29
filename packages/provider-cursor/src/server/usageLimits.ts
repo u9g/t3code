@@ -21,12 +21,14 @@ const Cents = Schema.Union([Schema.Number, Schema.NumberFromString]).check(
   Schema.isInt(),
   Schema.isGreaterThanOrEqualTo(0),
 );
+const decodeCents = Schema.decodeUnknownOption(Cents);
 const decodeTeamSpend = Schema.decodeUnknownOption(
   Schema.Struct({
     limitType: Schema.Literal("team"),
     pooledLimit: Cents.check(Schema.isGreaterThan(0)),
     pooledUsed: Schema.optional(Cents),
     pooledRemaining: Schema.optional(Cents),
+    individualUsed: Schema.optional(Schema.Unknown),
   }),
 );
 
@@ -78,16 +80,21 @@ export function cursorUsageResponseToLimits(
   }
   const team = decodeTeamSpend(response.spendLimitUsage);
   if (Option.isSome(team)) {
-    const { pooledLimit: limitCents, pooledUsed, pooledRemaining } = team.value;
+    const { pooledLimit: limitCents, pooledUsed, pooledRemaining, individualUsed } = team.value;
     const usedCents =
       pooledUsed ?? (pooledRemaining === undefined ? undefined : limitCents - pooledRemaining);
+    const individualUsedCents = Option.getOrUndefined(decodeCents(individualUsed));
     if (usedCents !== undefined && usedCents >= 0) {
       windows.push({
         ...cycle,
         id: "teamSpend",
         label: "Team spend",
         usedPercent: clampPercent((usedCents / limitCents) * 100),
-        spend: { usedCents, limitCents },
+        spend: {
+          usedCents,
+          limitCents,
+          ...(individualUsedCents !== undefined ? { individualUsedCents } : {}),
+        },
       });
     }
   }

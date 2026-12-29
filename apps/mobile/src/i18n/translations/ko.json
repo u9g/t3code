@@ -7953,5 +7953,6 @@
   "82cc1c686c41c749": ["전체 턴의 ", ["share"]],
   "c9aefa02806ffd96": "시간별 턴",
   "cd69e8e215d7aac8": "팀 지출",
-  "2931bfb53e4b6744": [["limit"], " 중 ", ["used"], " 사용 · ", ["remaining"], " 남음"]
+  "2931bfb53e4b6744": [["limit"], " 중 ", ["used"], " 사용 · ", ["remaining"], " 남음"],
+  "d32c8d217c386b6e": [["limit"], " 중 ", ["used"], " 사용 · ", ["remaining"], " 남음 · 내 지출 ", ["individual"]]
 }

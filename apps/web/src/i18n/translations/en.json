@@ -12891,5 +12891,6 @@
   "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
   "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
   "cd69e8e215d7aac8": "Team spend",
-  "2931bfb53e4b6744": [["used"], " of ", ["limit"], " used · ", ["remaining"], " left"]
+  "2931bfb53e4b6744": [["used"], " of ", ["limit"], " used · ", ["remaining"], " left"],
+  "d32c8d217c386b6e": [["used"], " of ", ["limit"], " used · ", ["remaining"], " left · you spent ", ["individual"]]
 }

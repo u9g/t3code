@@ -63,6 +63,40 @@ describe("applyUsageLimitsUpdate", () => {
         update: { windows: [{ ...weekly, modelIds: ["opencode/b"] }] },
       })?.windows[0]?.modelIds,
     ).toEqual(["opencode/b"]);
+    const withSpend = {
+      checkedAt,
+      windows: [
+        { ...weekly, spend: { usedCents: 12500, limitCents: 100000, individualUsedCents: 900 } },
+      ],
+    };
+    expect(
+      applyUsageLimitsUpdate({
+        previous: withSpend,
+        checkedAt,
+        update: {
+          windows: [
+            {
+              ...weekly,
+              spend: { usedCents: 12500, limitCents: 100000, individualUsedCents: 900 },
+            },
+          ],
+        },
+      }),
+    ).toBe(withSpend);
+    expect(
+      applyUsageLimitsUpdate({
+        previous: withSpend,
+        checkedAt,
+        update: {
+          windows: [
+            {
+              ...weekly,
+              spend: { usedCents: 12500, limitCents: 100000, individualUsedCents: 1200 },
+            },
+          ],
+        },
+      })?.windows[0]?.spend,
+    ).toEqual({ usedCents: 12500, limitCents: 100000, individualUsedCents: 1200 });
   });
 
   it("upserts by id and keeps the reset a percent-only update omits", () => {

@@ -88,3 +88,52 @@ it.each([
     second: await popoverBadge(/100% left/, "100%"),
   }).toEqual({ default: defaultBadge, second: secondBadge });
 });
+
+it("shows Cursor team spend with individual spend in the subtitle", async () => {
+  const cursor: ServerProvider = {
+    instanceId: ProviderInstanceId.make("cursor"),
+    driver: ProviderDriverKind.make("cursor"),
+    displayName: "Cursor",
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated", email: "jason@example.com" },
+    checkedAt: "2026-01-01T00:00:00.000Z",
+    models: [],
+    slashCommands: [],
+    skills: [],
+    usageLimits: {
+      checkedAt: "2026-01-01T00:00:00.000Z",
+      windows: [
+        {
+          id: "teamSpend",
+          kind: "monthly",
+          label: "Team spend",
+          usedPercent: 12.5,
+          spend: { usedCents: 12500, limitCents: 100000, individualUsedCents: 900 },
+        },
+      ],
+    },
+  };
+
+  await using screen = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <UsageLimitsPooled
+        now={now}
+        presentations={
+          new Map([
+            [
+              EnvironmentId.make("primary"),
+              { entry: { target: { label: "Local" } }, serverConfig: { providers: [cursor] } },
+            ],
+          ])
+        }
+      />
+    </RegistryContext.Provider>,
+  );
+
+  await expect
+    .element(screen.getByText("$125.00 of $1,000.00 used · $875.00 left · you spent $9.00"))
+    .toBeVisible();
+});

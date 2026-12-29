@@ -8667,5 +8667,6 @@
   "82cc1c686c41c749": [["share"], " de los turnos"],
   "c9aefa02806ffd96": "Turnos por hora",
   "cd69e8e215d7aac8": "Gasto del equipo",
-  "2931bfb53e4b6744": [["used"], " de ", ["limit"], " gastados · Quedan ", ["remaining"]]
+  "2931bfb53e4b6744": [["used"], " de ", ["limit"], " gastados · Quedan ", ["remaining"]],
+  "d32c8d217c386b6e": [["used"], " de ", ["limit"], " gastados · Quedan ", ["remaining"], " · gastaste ", ["individual"]]
 }

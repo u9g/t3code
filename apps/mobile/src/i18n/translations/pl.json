@@ -9320,5 +9320,6 @@
   "82cc1c686c41c749": [["share"], " of turns"],
   "c9aefa02806ffd96": "Hourly turns",
   "cd69e8e215d7aac8": "Wydatki zespołu",
-  "2931bfb53e4b6744": ["Wykorzystano ", ["used"], " z ", ["limit"], " · Pozostało ", ["remaining"]]
+  "2931bfb53e4b6744": ["Wykorzystano ", ["used"], " z ", ["limit"], " · Pozostało ", ["remaining"]],
+  "d32c8d217c386b6e": ["Wykorzystano ", ["used"], " z ", ["limit"], " · Pozostało ", ["remaining"], " · Twoje wydatki: ", ["individual"]]
 }

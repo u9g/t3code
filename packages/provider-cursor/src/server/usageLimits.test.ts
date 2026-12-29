@@ -88,12 +88,58 @@ describe("Cursor usage limits", () => {
           expect.objectContaining({
             id: "teamSpend",
             usedPercent: 12.5,
-            spend: { usedCents: 12500, limitCents: 100000 },
+            spend: { usedCents: 12500, limitCents: 100000, individualUsedCents: 900 },
           }),
         ]),
       );
     }),
   );
+
+  it("parses numeric and string individual team spend and ignores invalid individual values", () => {
+    const stringIndividual = cursorUsageResponseToLimits(
+      {
+        spendLimitUsage: {
+          limitType: "team",
+          pooledLimit: "50000",
+          pooledRemaining: "12500",
+          individualUsed: "0",
+        },
+      },
+      checkedAt,
+    );
+    expect(stringIndividual.windows).toEqual([
+      {
+        id: "teamSpend",
+        kind: "monthly",
+        label: "Team spend",
+        usedPercent: 75,
+        spend: { usedCents: 37500, limitCents: 50000, individualUsedCents: 0 },
+      },
+    ]);
+
+    for (const individualUsed of [undefined, null, -5, "bad"]) {
+      const limits = cursorUsageResponseToLimits(
+        {
+          spendLimitUsage: {
+            limitType: "team",
+            pooledLimit: 100000,
+            pooledUsed: 12500,
+            individualUsed,
+          },
+        },
+        checkedAt,
+      );
+      expect(limits.windows).toEqual([
+        {
+          id: "teamSpend",
+          kind: "monthly",
+          label: "Team spend",
+          usedPercent: 12.5,
+          spend: { usedCents: 12500, limitCents: 100000 },
+        },
+      ]);
+    }
+  });
 
   it.effect("does not send an API key to a custom endpoint", () =>
     Effect.gen(function* () {

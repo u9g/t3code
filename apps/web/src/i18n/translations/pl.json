@@ -14317,5 +14317,6 @@
   "fd824e72c3175d4f": "No models with more than 10 completed turns in this period.",
   "7f62467a46e7996f": "≈ Estimated generation time; tool execution and compaction are excluded.",
   "cd69e8e215d7aac8": "Wydatki zespołu",
-  "2931bfb53e4b6744": ["Wykorzystano ", ["used"], " z ", ["limit"], " · Pozostało ", ["remaining"]]
+  "2931bfb53e4b6744": ["Wykorzystano ", ["used"], " z ", ["limit"], " · Pozostało ", ["remaining"]],
+  "d32c8d217c386b6e": ["Wykorzystano ", ["used"], " z ", ["limit"], " · Pozostało ", ["remaining"], " · Twoje wydatki: ", ["individual"]]
 }

@@ -15,6 +15,7 @@ import {
   collectHttpQuotaSources,
   collectLimitAccounts,
   collectLimitPools,
+  displayLimitWindows,
   limitPageWindows,
   elapsedShare,
   exhaustedUsageWindow,
@@ -24,6 +25,7 @@ import {
   resolveNewThreadModelSelection,
   unshownFailedHubAccounts,
 } from "./usageLimits.ts";
+import { cursorUsageWindowDetails } from "./usageLimitsCopy.ts";
 
 const now = Date.parse("2026-09-03T12:00:00.000Z");
 
@@ -1065,6 +1067,81 @@ describe("pooled account columns", () => {
     expect.soft(claude?.windows.map((row) => row.remainingPercent)).toEqual([40, 1, 70]);
     expect.soft(cursor?.windows.map((row) => row.remainingPercent)).toEqual([60, 0, 80]);
     expect(accounts).toEqual(snapshot);
+  });
+
+  it("formats Cursor team spend including individual spend when reported", () => {
+    const cursor = ProviderDriverKind.make("cursor");
+    const teamWindow = (usedCents: number, limitCents: number, individualUsedCents?: number) => ({
+      id: "teamSpend",
+      kind: "monthly" as const,
+      label: "Team spend",
+      usedPercent: Math.min(100, (usedCents / limitCents) * 100),
+      spend: {
+        usedCents,
+        limitCents,
+        ...(individualUsedCents !== undefined ? { individualUsedCents } : {}),
+      },
+    });
+    const cursorAccount = (
+      key: string,
+      windows: LimitAccount["limits"]["windows"],
+    ): LimitAccount => ({
+      ...account(key, windows),
+      driver: cursor,
+    });
+
+    const [withIndividual] = collectLimitPools(
+      [
+        cursorAccount("a", [
+          { id: "totalPercentUsed", kind: "monthly", label: "Overall", usedPercent: 30 },
+          { id: "autoPercentUsed", kind: "monthly", label: "Cursor Models", usedPercent: 30 },
+          teamWindow(12500, 100000, 900),
+        ]),
+      ],
+      now,
+    );
+    expect(displayLimitWindows(withIndividual!).map((row) => row.id)).toEqual([
+      "autoPercentUsed",
+      "teamSpend",
+    ]);
+    expect(cursorUsageWindowDetails("teamSpend", withIndividual!)).toEqual({
+      id: "teamSpend",
+      label: "Team spend",
+      description: "$125.00 of $1,000.00 used · $875.00 left · you spent $9.00",
+    });
+
+    const [zeroIndividual] = collectLimitPools(
+      [cursorAccount("a", [teamWindow(12500, 100000, 0)])],
+      now,
+    );
+    expect(cursorUsageWindowDetails("teamSpend", zeroIndividual!)).toEqual({
+      id: "teamSpend",
+      label: "Team spend",
+      description: "$125.00 of $1,000.00 used · $875.00 left · you spent $0.00",
+    });
+
+    const [withoutIndividual] = collectLimitPools(
+      [cursorAccount("a", [teamWindow(12500, 100000)])],
+      now,
+    );
+    expect(cursorUsageWindowDetails("teamSpend", withoutIndividual!)).toEqual({
+      id: "teamSpend",
+      label: "Team spend",
+      description: "$125.00 of $1,000.00 used · $875.00 left",
+    });
+
+    const [multiLogin] = collectLimitPools(
+      [
+        cursorAccount("a", [teamWindow(12500, 100000, 900)]),
+        cursorAccount("b", [teamWindow(12500, 100000, 400)]),
+      ],
+      now,
+    );
+    expect(cursorUsageWindowDetails("teamSpend", multiLogin!)).toEqual({
+      id: "teamSpend",
+      label: "Team spend",
+      description: undefined,
+    });
   });
 
   it.each([false, true])("groups Antigravity model families (unnamed: %s)", (unnamed) => {

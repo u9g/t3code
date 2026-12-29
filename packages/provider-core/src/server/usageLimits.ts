@@ -151,6 +151,7 @@ function usageWindowEquals(a: ServerProviderUsageWindow, b: ServerProviderUsageW
     a.overageAllowed === b.overageAllowed &&
     a.spend?.usedCents === b.spend?.usedCents &&
     a.spend?.limitCents === b.spend?.limitCents &&
+    a.spend?.individualUsedCents === b.spend?.individualUsedCents &&
     (a.modelIds === b.modelIds ||
       (a.modelIds !== undefined &&
         b.modelIds !== undefined &&

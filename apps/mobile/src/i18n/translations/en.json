@@ -8167,5 +8167,6 @@
   "82cc1c686c41c749": [["share"], " of turns"],
   "c9aefa02806ffd96": "Hourly turns",
   "cd69e8e215d7aac8": "Team spend",
-  "2931bfb53e4b6744": [["used"], " of ", ["limit"], " used · ", ["remaining"], " left"]
+  "2931bfb53e4b6744": [["used"], " of ", ["limit"], " used · ", ["remaining"], " left"],
+  "d32c8d217c386b6e": [["used"], " of ", ["limit"], " used · ", ["remaining"], " left · you spent ", ["individual"]]
 }

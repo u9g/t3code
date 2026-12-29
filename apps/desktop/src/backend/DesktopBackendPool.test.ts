@@ -189,12 +189,7 @@ function layerPool(
           isPackaged: true,
           resourcesPath: "/missing/resources",
           runningUnderArm64Translation: false,
-        }).pipe(
-          Layer.provide(
-            Layer.mergeAll(Path.layer, configLayer),
-          ),
-          Layer.orDie,
-        ),
+        }).pipe(Layer.provide(Layer.mergeAll(Path.layer, configLayer)), Layer.orDie),
         FileSystem.layerNoop(options.fileSystem ?? { exists: () => Effect.succeed(true) }),
         Path.layer,
         options.backend?.layer ??
@@ -253,14 +248,7 @@ function layerPool(
         DesktopAppSettings.layerTest(),
         DesktopState.layer,
         DesktopWslEnvironment.layerTest(),
-        Layer.succeed(DesktopServerExposure.DesktopServerExposure, {
-          getState: Effect.die("unexpected getState"),
-          backendConfig: Effect.die("unexpected backendConfig"),
-          configureFromSettings: () => Effect.die("unexpected configureFromSettings"),
-          setMode: () => Effect.die("unexpected setMode"),
-          setTailscaleServeEnabled: () => Effect.die("unexpected setTailscaleServeEnabled"),
-          getAdvertisedEndpoints: Effect.die("unexpected getAdvertisedEndpoints"),
-        } satisfies DesktopServerExposure.DesktopServerExposure["Service"]),
+        Layer.mock(DesktopServerExposure.DesktopServerExposure, {}),
         Layer.succeed(ElectronDialog.ElectronDialog, {
           pickFolder: () => Effect.die("unexpected folder picker"),
           pickFiles: () => Effect.die("unexpected file picker"),

@@ -981,7 +981,7 @@ export default function DiffPanel({
   const txtar = useTxtarSplits({
     files: reviewFiles,
     loadDiffFiles: currentLoadDiffFiles ? loadDiffFiles : undefined,
-    scope: collapseScopeKey ?? reviewSectionId,
+    scope: codeViewMountKey,
     ignoreWhitespace: diffIgnoreWhitespace,
   });
   const renderableFiles = txtar.files;

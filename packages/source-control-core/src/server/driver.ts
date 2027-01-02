@@ -1,5 +1,5 @@
+import type { GitHubLinkPreview } from "@t3tools/contracts/pullRequest";
 import type {
-  GitHubLinkPreview,
   SourceControlAppAccess,
   SourceControlProviderKind,
   SourceControlSignInError,

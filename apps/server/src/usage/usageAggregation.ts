@@ -290,7 +290,15 @@ export interface PreAggregatedDayBucket {
   readonly speedPremiumUsd: number;
   readonly records: number;
   readonly prompts: number;
-  readonly speed: ReadonlyMap<UsageSpeed, readonly (Readonly<SpeedSample> | undefined)[]> | null;
+  // The scan index stores these buckets as JSON. Keep only occupied hours.
+  readonly speed:
+    | readonly (readonly [
+        tier: UsageSpeed,
+        hour: number,
+        outputTokens: number,
+        generationMs: number,
+      ])[]
+    | null;
   readonly unpricedRecords: number;
   readonly unpricedTokens: number;
   readonly providerReportedRecords: number;
@@ -405,7 +413,16 @@ export function preAggregateFileRecords(
       speedPremiumUsd: bucket.speedPremiumUsd,
       records: bucket.records,
       prompts: bucket.prompts,
-      speed: bucket.speed,
+      speed:
+        bucket.speed === null
+          ? null
+          : [...bucket.speed].flatMap(([tier, hours]) =>
+              hours.flatMap((sample, hour) =>
+                sample === undefined
+                  ? []
+                  : [[tier, hour, sample.outputTokens, sample.generationMs] as const],
+              ),
+            ),
       unpricedRecords: bucket.unpricedRecords,
       unpricedTokens: bucket.unpricedTokens,
       providerReportedRecords: bucket.providerReportedRecords,
@@ -719,11 +736,8 @@ export class UsageAggregator {
     bucket.records += entry.records;
     bucket.prompts += entry.prompts;
     if (entry.speed !== null) {
-      for (const [tier, hours] of entry.speed) {
-        hours.forEach((sample, hour) => {
-          if (sample === undefined) return;
-          accumulateSpeedSample(bucket, tier, hour, sample.outputTokens, sample.generationMs);
-        });
+      for (const [tier, hour, outputTokens, generationMs] of entry.speed) {
+        accumulateSpeedSample(bucket, tier, hour, outputTokens, generationMs);
       }
     }
     bucket.unpricedRecords += entry.unpricedRecords;

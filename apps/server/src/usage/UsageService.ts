@@ -120,7 +120,7 @@ import {
   readIndex,
   snapshotReader,
   type ScanIndex,
-  LEGACY_SCAN_INDEX_FILE_NAME,
+  LEGACY_SCAN_INDEX_FILE_NAMES,
   SCAN_INDEX_FILE_NAME,
 } from "./usageScanIndex.ts";
 
@@ -1703,9 +1703,9 @@ export const make = Effect.gen(function* () {
       yield* fileSystem.remove(legacyPath).pipe(Effect.ignore);
       yield* fileSystem.remove(`${legacyPath}.changes`).pipe(Effect.ignore);
     }
-    yield* fileSystem
-      .remove(path.join(config.stateDir, LEGACY_SCAN_INDEX_FILE_NAME))
-      .pipe(Effect.ignore);
+    for (const fileName of LEGACY_SCAN_INDEX_FILE_NAMES) {
+      yield* fileSystem.remove(path.join(config.stateDir, fileName)).pipe(Effect.ignore);
+    }
     yield* sweepStaleAtomicWriteDirectories(config.stateDir).pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),

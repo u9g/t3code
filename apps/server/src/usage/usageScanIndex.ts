@@ -15,8 +15,11 @@ import {
 } from "./usageScanCache.ts";
 
 // Bump when changing the summary, the scan decoder or how records are priced and aggregated.
-export const SCAN_INDEX_FILE_NAME = "usage-scan-index-v2";
-export const LEGACY_SCAN_INDEX_FILE_NAME = "usage-scan-index-v1";
+export const SCAN_INDEX_FILE_NAME = "usage-scan-index-v2-speed";
+export const LEGACY_SCAN_INDEX_FILE_NAMES = [
+  "usage-scan-index-v1",
+  "usage-scan-index-v1-speed",
+] as const;
 
 type Formats = ReadonlyMap<UsageProviderKind, TranscriptUsageFormat<unknown>>;
 type Summary = Pick<CachedFile, "provider" | "size" | "mtimeMs" | "malformedRecords"> & {

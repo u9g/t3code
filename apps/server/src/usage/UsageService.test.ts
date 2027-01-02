@@ -3540,6 +3540,29 @@ describe("UsageService", () => {
       }).pipe(Effect.scoped),
   );
 
+  it.effect("restores indexed speed samples by tier and rebuckets their local hour", () =>
+    Effect.gen(function* () {
+      const { transcript, settings, home } = yield* setup;
+      const input = JSON.stringify({ type: "user", timestamp: "2026-08-01T09:59:58Z" });
+      const reply = claudeCopy({ output_tokens: 50, speed: "fast" });
+      yield* Effect.promise(() => NodeFSP.writeFile(transcript, input + "\n" + reply));
+      yield* Effect.gen(function* () {
+        const service = yield* UsageService.make;
+        const sample = { tier: "fast", hour: 10, outputTokens: 50, generationMs: 2000 } as const;
+        assert.deepStrictEqual((yield* service.readSummary(WINDOW)).buckets[0]?.speed, [sample]);
+        yield* service.awaitPersisted;
+        yield* Effect.promise(() => NodeFSP.rm(transcript));
+        const restored = yield* UsageService.make;
+        assert.deepStrictEqual((yield* restored.readSummary(WINDOW)).buckets[0]?.speed, [sample]);
+        const local = yield* restored.readSummary({ ...WINDOW, timeZone: "America/New_York" });
+        assert.deepStrictEqual(local.buckets[0]?.speed, [{ ...sample, hour: 6 }]);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(layerService({ prefix: "usage-index-speed", home, settings })),
+      );
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("persists only changed transcripts and restores their usage after deletion", () =>
     Effect.gen(function* () {
       const { transcript, settings, home } = yield* setup;
